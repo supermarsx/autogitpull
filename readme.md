@@ -509,6 +509,10 @@ identified by the latest CI release.
 - The application prints ANSI color codes; on Windows run it in a terminal that
   supports color (e.g. Windows Terminal or recent PowerShell).
 
+## Related projects
+
+Shout-out to [repo-fresh](https://github.com/matt-lee-ltd/repo-fresh/blob/main/README.md#L107-L109) for mentioning autogitpull in its prior-art roundup. Check it out if you want a fast-forward-only scheduled Git refresher for macOS.
+
 ## Licensing
 
 autogitpull is licensed under the MIT license (see `LICENSE`). The project
