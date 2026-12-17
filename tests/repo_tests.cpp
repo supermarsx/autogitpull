@@ -472,3 +472,17 @@ TEST_CASE("scan_repos resets statuses to pending") {
     REQUIRE(infos[p].status == RS_PENDING);
     REQUIRE(infos[p].progress == 0);
 }
+
+TEST_CASE("recursive discovery skips Git internals but keeps nested checkouts") {
+    const auto root = fs::temp_directory_path() / "autogitpull_prune_git_metadata_test";
+    FS_REMOVE_ALL(root);
+    const auto outer = root / "outer";
+    const auto nested = outer / "nested";
+    fs::create_directories(outer / ".git" / "objects" / "aa");
+    fs::create_directories(nested / ".git" / "refs" / "heads");
+    const auto repos = build_repo_list({root}, true, {}, 0);
+    REQUIRE(repos.size() == 2);
+    REQUIRE(std::find(repos.begin(), repos.end(), outer) != repos.end());
+    REQUIRE(std::find(repos.begin(), repos.end(), nested) != repos.end());
+    FS_REMOVE_ALL(root);
+}
