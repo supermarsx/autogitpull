@@ -248,7 +248,8 @@ bool is_git_repo(const fs::path& p, bool include_linked) {
 
     const auto path = p.string();
     repo_ptr repo;
-    if (git_repository_open_ext(&repo.h, path.c_str(), GIT_REPOSITORY_OPEN_NO_SEARCH, nullptr) != 0 ||
+    if (git_repository_open_ext(&repo.h, path.c_str(), GIT_REPOSITORY_OPEN_NO_SEARCH, nullptr) !=
+            0 ||
         !git_repository_is_worktree(repo.get()))
         return false;
 
