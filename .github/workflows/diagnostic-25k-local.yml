@@ -1,0 +1,17 @@
+name: Disposable 25k repository benchmark
+on:
+  push:
+    branches: [diagnostics/local-25k-candidate]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_NTLMCLIENT=OFF
+      - run: cmake --build build --target autogitpull -j 3
+      - run: bash scripts/diagnostic-25k-local.sh
