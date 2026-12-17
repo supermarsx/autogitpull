@@ -1,3 +1,6 @@
+---
+title: Themes
+---
 # Themes
 
 Color themes for the TUI can be supplied as JSON or YAML files containing ANSI escape codes for each color field:

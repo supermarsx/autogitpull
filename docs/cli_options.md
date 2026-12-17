@@ -1,3 +1,6 @@
+---
+title: CLI reference
+---
 # Command Line Options
 
 

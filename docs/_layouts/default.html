@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | escape }} · AutoGitPull</title>
+  <link rel="stylesheet" href="{{ '/assets/docs.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header>
+    <a class="brand" href="{{ '/' | relative_url }}">AutoGitPull</a>
+    <nav aria-label="Documentation">
+      <a href="{{ '/usage.html' | relative_url }}">User guide</a>
+      <a href="{{ '/cli_options.html' | relative_url }}">CLI reference</a>
+      <a href="{{ '/themes.html' | relative_url }}">Themes</a>
+      <a href="{{ '/development.html' | relative_url }}">Development</a>
+      <a href="https://github.com/supermarsx/autogitpull">GitHub</a>
+    </nav>
+  </header>
+  <main id="content">{{ content }}</main>
+</body>
+</html>

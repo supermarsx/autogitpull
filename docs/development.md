@@ -1,3 +1,6 @@
+---
+title: Developer guide
+---
 # Developer guide
 
 ## Requirements
@@ -10,7 +13,7 @@
   on Debian/Ubuntu). The bundled libgit2 build uses platform HTTPS
   backends on Windows and macOS.
 - Python 3 is needed only for the optional build and maintenance scripts.
-  See [script notes](../scripts/README.md) for legacy helpers.
+  See [script notes](https://github.com/supermarsx/autogitpull/blob/main/scripts/README.md) for legacy helpers.
 
 ## Build and test
 
@@ -27,7 +30,7 @@ add `-G "Visual Studio 17 2022"` to the configure command. Single-config
 generators put the executable in the build directory; Visual Studio normally
 puts it under `build/Release/`.
 
-The [build wrapper](../scripts/build.py) can run the same sequence:
+The [build wrapper](https://github.com/supermarsx/autogitpull/blob/main/scripts/build.py) can run the same sequence:
 
 ```sh
 python3 scripts/build.py --config Release --test
@@ -35,7 +38,7 @@ python3 scripts/build.py --config Release --test
 
 On Windows use `py -3` in place of `python3` if needed. To build with debug
 symbols, use a separate build directory and replace `Release` with
-`Debug` (or `RelWithDebInfo`). The [CMake presets](../CMakePresets.json) also
+`Debug` (or `RelWithDebInfo`). The [CMake presets](https://github.com/supermarsx/autogitpull/blob/main/CMakePresets.json) also
 provide `release` and `rolling` configurations.
 
 ### Icon generation

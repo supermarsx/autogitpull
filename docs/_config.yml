@@ -1,0 +1,13 @@
+title: AutoGitPull
+description: Scheduled, fast-forward-safe Git updates on supported builds.
+url: https://supermarsx.github.io
+baseurl: /autogitpull
+plugins:
+  - jekyll-relative-links
+relative_links:
+  enabled: true
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default

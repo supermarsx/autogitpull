@@ -1,3 +1,6 @@
+---
+title: User guide
+---
 # User guide
 
 ## Before automating a pull
@@ -200,12 +203,12 @@ within a time window (set it to `0` for no limit).
 
 Frequently used options can be stored in a YAML file and loaded with `--config-yaml <file>`.
 Keys match the long option names without the leading dashes. Boolean flags should be set to `true` or `false`.
-Arguments provided on the command line override values from the YAML file. See the [YAML example](../examples/example-config.yaml) and [JSON example](../examples/example-config.json) for available settings.
+Arguments provided on the command line override values from the YAML file. See the [YAML example](https://github.com/supermarsx/autogitpull/blob/main/examples/example-config.yaml) and [JSON example](https://github.com/supermarsx/autogitpull/blob/main/examples/example-config.json) for available settings.
 
 ### JSON configuration
 
 Settings can also be provided in JSON format and loaded with `--config-json <file>`.
-The keys mirror the long command line options without the leading dashes. Values from the command line override those from the JSON file. See the [JSON example](../examples/example-config.json) for available settings.
+The keys mirror the long command line options without the leading dashes. Values from the command line override those from the JSON file. See the [JSON example](https://github.com/supermarsx/autogitpull/blob/main/examples/example-config.json) for available settings.
 
 ### Per-repository settings
 
