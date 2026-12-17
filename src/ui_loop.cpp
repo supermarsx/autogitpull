@@ -363,6 +363,7 @@ int run_event_loop(Options opts) {
     }
     if (valid_count == 0) {
         std::cout << "No valid repositories found. Exiting." << std::endl;
+        shutdown_logger();
         return 0;
     }
     if (opts.cli && !opts.silent) {

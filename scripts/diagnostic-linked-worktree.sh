@@ -23,7 +23,8 @@ cd "$bench"
 run() {
   local name="$1" dir="$2"
   shift 2
-  timeout 60 "$bin" "$dir" --cli --single-run --include-private --no-hash-check --no-cpu-tracker --no-mem-tracker --no-thread-tracker --log-file "$bench/$name.log" --log-level debug "$@" > "$name.out"
+  echo "CLI case: $name"
+  timeout 60 "$bin" "$dir" --cli --single-run --include-private --no-hash-check --no-cpu-tracker --no-mem-tracker --no-thread-tracker --log-file "$bench/$name.log" --log-level debug "$@" > "$name.out" || { status=$?; cat "$name.out" "$bench/$name.log"; return "$status"; }
 }
 run flat "$bench/flat" --check-only
 run nested "$bench/recursive" --check-only --recursive
