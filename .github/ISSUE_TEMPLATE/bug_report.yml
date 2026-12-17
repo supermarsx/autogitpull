@@ -1,0 +1,39 @@
+name: Bug report
+description: Help reproduce a scan, update, scheduling, or TUI problem.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a disposable checkout and start with `--check-only`. Do not post private paths, credentials, or remote URLs. For vulnerabilities, read the [security policy](https://github.com/supermarsx/autogitpull/blob/main/security.md).
+  - type: input
+    id: version
+    attributes:
+      label: AutoGitPull version or commit
+      description: Include where the build came from.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS, architecture, and terminal
+      placeholder: "Windows 11 x64, Windows Terminal"
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and redacted invocation
+      description: Include CLI or TUI, single-run or recurring, and repo count or branch state if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized output (optional)
+      render: text

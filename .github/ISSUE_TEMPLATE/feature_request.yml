@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement to AutoGitPull.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow and what gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would make it work better?
+      description: Mention CLI, TUI, scheduling, platform, or repo scale if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds and tradeoffs (optional)

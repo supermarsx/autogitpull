@@ -43,6 +43,10 @@ On current `main`, normal pulls skip dirty repositories and preserve local-only 
 
 Shout-out to [repo-fresh](https://github.com/matt-lee-ltd/repo-fresh/blob/main/README.md#L107-L109) for mentioning autogitpull in its prior-art roundup. Check it out if you want a fast-forward-only scheduled Git refresher for macOS.
 
+## Community
+
+[Contributing](contributing.md) · [Code of conduct](code_of_conduct.md) · [Security](security.md) · [Report a bug or suggest a feature](https://github.com/supermarsx/autogitpull/issues/new/choose)
+
 ## License
 
 [MIT](license.md). See [third-party licenses](licenses/).
