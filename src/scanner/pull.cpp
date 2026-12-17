@@ -1,6 +1,5 @@
 #include <filesystem>
 #include <functional>
-#include <fstream>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -11,6 +10,7 @@
 
 #include "git_utils.hpp"
 #include "logger.hpp"
+#include "pull_log.hpp"
 #include "scanner.hpp"
 #include "time_utils.hpp"
 
@@ -60,9 +60,13 @@ void execute_pull(const fs::path& p, RepoInfo& ri, std::map<fs::path, RepoInfo>&
             else if (ch == '/')
                 ch = '-';
         }
-        log_file_path = log_dir / (p.filename().string() + "_" + ts + ".log");
-        std::ofstream ofs(log_file_path);
-        ofs << pull_log;
+        auto stem = p.filename();
+        stem += "_" + ts;
+        if (auto written = write_pull_log(log_dir, stem, pull_log)) {
+            log_file_path = *written;
+        } else if (logger_initialized()) {
+            log_warning("Could not write pull log for " + p.string());
+        }
     }
 
     if (code == 0) {

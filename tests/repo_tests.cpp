@@ -1,4 +1,6 @@
 #include "test_common.hpp"
+#include "pull_log.hpp"
+#include <iterator>
 #include <chrono>
 #include <vector>
 
@@ -533,4 +535,32 @@ TEST_CASE("check-only reports actual branch ancestry without moving HEAD") {
     FS_REMOVE_ALL(work);
     FS_REMOVE_ALL(seed);
     FS_REMOVE_ALL(remote);
+}
+
+TEST_CASE("pull logs preserve both outputs when basenames and timestamps collide") {
+    const auto suffix = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir = fs::temp_directory_path() / ("autogitpull-log-test-" + std::to_string(suffix));
+    REQUIRE(fs::create_directory(dir));
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() {
+            std::error_code ignored;
+            fs::remove_all(path, ignored);
+        }
+    } cleanup{dir};
+
+    const fs::path stem = "shared-name_2026-12-17_03_39_00";
+    auto first = scanner_detail::write_pull_log(dir, stem, "first pull");
+    auto second = scanner_detail::write_pull_log(dir, stem, "second pull");
+    REQUIRE(first);
+    REQUIRE(second);
+    REQUIRE(*first != *second);
+
+    const auto read = [](const fs::path& path) {
+        std::ifstream file(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), {});
+    };
+    REQUIRE(read(*first) == "first pull");
+    REQUIRE(read(*second) == "second pull");
+    REQUIRE_FALSE(scanner_detail::write_pull_log(dir / "missing", stem, "discard"));
 }
