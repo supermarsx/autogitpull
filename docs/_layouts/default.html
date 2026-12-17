@@ -9,12 +9,12 @@
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header>
-    <a class="brand" href="{{ '/' | relative_url }}">AutoGitPull</a>
+    <a class="brand" href="{{ '/' | relative_url }}"><span class="prompt" aria-hidden="true">$</span> AutoGitPull<span class="brand-section"> / docs</span></a>
     <nav aria-label="Documentation">
-      <a href="{{ '/usage.html' | relative_url }}">User guide</a>
-      <a href="{{ '/cli_options.html' | relative_url }}">CLI reference</a>
-      <a href="{{ '/themes.html' | relative_url }}">Themes</a>
-      <a href="{{ '/development.html' | relative_url }}">Development</a>
+      <a href="{{ '/usage.html' | relative_url }}"{% if page.url == '/usage.html' %} aria-current="page"{% endif %}>User guide</a>
+      <a href="{{ '/cli_options.html' | relative_url }}"{% if page.url == '/cli_options.html' %} aria-current="page"{% endif %}>CLI reference</a>
+      <a href="{{ '/themes.html' | relative_url }}"{% if page.url == '/themes.html' %} aria-current="page"{% endif %}>Themes</a>
+      <a href="{{ '/development.html' | relative_url }}"{% if page.url == '/development.html' %} aria-current="page"{% endif %}>Development</a>
       <a href="https://github.com/supermarsx/autogitpull">GitHub</a>
     </nav>
   </header>
