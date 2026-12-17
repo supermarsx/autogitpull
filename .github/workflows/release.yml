@@ -46,11 +46,16 @@ jobs:
             exit 0
           fi
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          ref="refs/tags/$tag"
+          tag_refs="$(git ls-remote --exit-code "$remote" "$ref" "$ref^{}")"
+          direct="$(awk -v ref="$ref" '$2 == ref { print $1 }' <<< "$tag_refs")"
+          peeled="$(awk -v ref="$ref^{}" '$2 == ref { print $1 }' <<< "$tag_refs")"
+          commit="${peeled:-$direct}"
           main="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          [[ "$commit" =~ ^[0-9a-f]{40}$ && "$commit" == "$main" ]]
+          [[ "$direct" =~ ^[0-9a-f]{40}$ && "$commit" =~ ^[0-9a-f]{40}$ && "$commit" == "$main" ]]
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            [[ "$commit" == "$GITHUB_SHA" ]]
+            [[ "$commit" == "$GITHUB_SHA" || "$direct" == "$GITHUB_SHA" ]]
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "ref=$commit" >> "$GITHUB_OUTPUT"
@@ -192,7 +197,16 @@ jobs:
           TESTED_SHA: ${{ needs.target.outputs.ref }}
         run: |
           set -euo pipefail
-          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)" == "$TESTED_SHA" ]]
+          ref="refs/tags/$RELEASE_TAG"
+          tag_refs="$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" "$ref" "$ref^{}")"
+          direct="$(awk -v ref="$ref" '$2 == ref { print $1 }' <<< "$tag_refs")"
+          peeled="$(awk -v ref="$ref^{}" '$2 == ref { print $1 }' <<< "$tag_refs")"
+          [[ "$direct" =~ ^[0-9a-f]{40}$ && "${peeled:-$direct}" == "$TESTED_SHA" ]]
+          if response="$(gh api --silent "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>&1)"; then
+            echo "Release already exists; refusing to replace it" >&2
+            exit 1
+          fi
+          [[ "$response" == *"(HTTP 404)"* ]]
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
