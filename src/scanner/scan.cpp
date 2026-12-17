@@ -74,11 +74,11 @@ void scan_repos(const std::vector<fs::path>& all_repos, std::map<fs::path, RepoI
                 if (idx >= all_repos.size())
                     break;
                 const auto& p = all_repos[idx];
-                if (!retry_skipped && skip_repos.count(p))
-                    continue;
                 RepoOptions ro;
                 {
                     std::lock_guard<std::mutex> lk(mtx);
+                    if (!retry_skipped && skip_repos.count(p))
+                        continue;
                     auto it_ro = repo_settings.find(p);
                     if (it_ro != repo_settings.end())
                         ro = it_ro->second;

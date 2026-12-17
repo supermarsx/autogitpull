@@ -384,6 +384,71 @@ TEST_CASE("try_pull handles dirty repos") {
     FS_REMOVE_ALL(repo);
 }
 
+
+TEST_CASE("try_pull preserves clean local history unless forced") {
+    if (!have_git()) {
+        WARN("git not available; skipping");
+        return;
+    }
+    git::GitInitGuard guard;
+    fs::path remote;
+    fs::path seed;
+    create_seed_remote(remote, seed, "base");
+    const fs::path work = seed.string() + "_work";
+    const auto quote = [](const fs::path& path) { return "\"" + path.string() + "\""; };
+    const auto run = [](const std::string& cmd) {
+        REQUIRE(std::system((cmd + REDIR).c_str()) == 0);
+    };
+    run("git clone " + quote(remote) + " " + quote(work));
+    const auto git_in = [&](const fs::path& p, const std::string& cmd) {
+        run("git -C " + quote(p) + " " + cmd);
+    };
+    git_in(work, "config user.email fixture@example.invalid");
+    git_in(work, "config user.name fixture");
+    const auto upstream = git::get_local_hash(seed).value();
+    std::ofstream(work / "file.txt", std::ios::app) << " local";
+    git_in(work, "commit -am local");
+    const auto local = git::get_local_hash(work).value();
+    REQUIRE(local != upstream);
+
+    std::string log;
+    const auto pull = [&](bool force, const std::string* target = nullptr) {
+        return git::try_pull(work, "origin", log, nullptr, false, nullptr, 0, 0, 0, force,
+                             target);
+    };
+    const auto require_protected = [&](const std::string* target) {
+        REQUIRE(pull(false, target) == 3);
+        REQUIRE(log == "Not a fast-forward; local commits preserved");
+        REQUIRE(git::get_local_hash(work).value() == local);
+        std::ifstream input(work / "file.txt");
+        std::string contents;
+        std::getline(input, contents);
+        REQUIRE(contents == "base local");
+    };
+    require_protected(nullptr);
+    require_protected(&upstream);
+
+    std::ofstream(seed / "file.txt", std::ios::app) << " remote";
+    git_in(seed, "commit -am remote");
+    git_in(seed, "push origin HEAD");
+    const auto diverged = git::get_local_hash(seed).value();
+    require_protected(nullptr);
+    require_protected(&diverged);
+    REQUIRE(pull(true) == 0);
+    REQUIRE(git::get_local_hash(work).value() == diverged);
+    REQUIRE(log == "Reset to remote");
+
+    std::ofstream(seed / "file.txt", std::ios::app) << " newer";
+    git_in(seed, "commit -am newer");
+    git_in(seed, "push origin HEAD");
+    REQUIRE(pull(false) == 0);
+    REQUIRE(git::get_local_hash(work) == git::get_local_hash(seed));
+    REQUIRE(log == "Fast-forwarded");
+    FS_REMOVE_ALL(work);
+    FS_REMOVE_ALL(seed);
+    FS_REMOVE_ALL(remote);
+}
+
 TEST_CASE("scan_repos resets statuses to pending") {
     std::map<fs::path, RepoInfo> infos;
     fs::path p = fs::temp_directory_path() / "pending_status_repo";

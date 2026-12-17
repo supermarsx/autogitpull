@@ -25,7 +25,8 @@
 namespace fs = std::filesystem;
 
 static bool validate_repo(const fs::path& p, RepoInfo& ri, std::set<fs::path>& skip_repos,
-                          bool include_private, bool prev_pulled, const std::string& remote) {
+                          std::mutex& mtx, bool include_private, bool prev_pulled,
+                          const std::string& remote) {
     if (!fs::exists(p)) {
         ri.status = RS_ERROR;
         ri.message = "Missing";
@@ -33,7 +34,12 @@ static bool validate_repo(const fs::path& p, RepoInfo& ri, std::set<fs::path>& s
             log_error(p.string() + " missing");
         return false;
     }
-    if (skip_repos.count(p)) {
+    bool skipped;
+    {
+        std::lock_guard<std::mutex> lk(mtx);
+        skipped = skip_repos.count(p) != 0;
+    }
+    if (skipped) {
         ri.status = RS_SKIPPED;
         ri.message = "Skipped after fatal error";
         if (logger_initialized())
@@ -80,6 +86,7 @@ static bool validate_repo(const fs::path& p, RepoInfo& ri, std::set<fs::path>& s
     if (ri.branch.empty() || ri.branch == "HEAD") {
         ri.status = RS_HEAD_PROBLEM;
         ri.message = "Detached HEAD or branch error";
+        std::lock_guard<std::mutex> lk(mtx);
         skip_repos.insert(p);
         return false;
     }
@@ -87,7 +94,7 @@ static bool validate_repo(const fs::path& p, RepoInfo& ri, std::set<fs::path>& s
 }
 
 static bool determine_pull_action(const fs::path& p, RepoInfo& ri, bool check_only, bool hash_check,
-                                  bool include_private, std::set<fs::path>& skip_repos,
+                                  bool include_private, std::set<fs::path>& skip_repos, std::mutex& mtx,
                                   bool was_accessible, bool skip_unavailable,
                                   bool skip_accessible_errors, const std::string& remote) {
     if (hash_check) {
@@ -99,10 +106,12 @@ static bool determine_pull_action(const fs::path& p, RepoInfo& ri, bool check_on
         if (local.empty() || remote_hash.empty()) {
             ri.status = RS_ERROR;
             ri.message = "Error getting hashes or remote";
-            if ((skip_unavailable && !was_accessible) || skip_accessible_errors)
+            if ((skip_unavailable && !was_accessible) || skip_accessible_errors) {
+                std::lock_guard<std::mutex> lk(mtx);
                 skip_repos.insert(p);
-            else
+            } else {
                 std::this_thread::sleep_for(std::chrono::seconds(1));
+            }
             return false;
         }
         if (local == remote_hash) {
@@ -201,7 +210,7 @@ void process_repo(const fs::path& p, std::map<fs::path, RepoInfo>& repo_infos,
         action = "Checking " + p.filename().string();
     }
     try {
-        if (!validate_repo(p, ri, skip_repos, include_private, prev_pulled, remote)) {
+        if (!validate_repo(p, ri, skip_repos, mtx, include_private, prev_pulled, remote)) {
             std::lock_guard<std::mutex> lk(mtx);
             repo_infos[p] = ri;
             return;
@@ -233,7 +242,7 @@ void process_repo(const fs::path& p, std::map<fs::path, RepoInfo>& repo_infos,
         }
 
         bool do_pull =
-            determine_pull_action(p, ri, check_only, hash_check, include_private, skip_repos,
+            determine_pull_action(p, ri, check_only, hash_check, include_private, skip_repos, mtx,
                                   was_accessible, skip_unavailable, skip_accessible_errors, remote);
         if (do_pull) {
             if (dry_run) {
@@ -258,10 +267,12 @@ void process_repo(const fs::path& p, std::map<fs::path, RepoInfo>& repo_infos,
     } catch (const fs::filesystem_error& e) {
         ri.status = RS_ERROR;
         ri.message = e.what();
-        if ((skip_unavailable && !was_accessible) || skip_accessible_errors)
+        if ((skip_unavailable && !was_accessible) || skip_accessible_errors) {
+            std::lock_guard<std::mutex> lk(mtx);
             skip_repos.insert(p);
-        else
+        } else {
             std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
         if (logger_initialized())
             log_error(p.string() + " error: " + ri.message);
     }

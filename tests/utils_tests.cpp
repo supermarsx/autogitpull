@@ -98,35 +98,32 @@ TEST_CASE("find_running_instances detects process name") {
 #if defined(__APPLE__)
     SUCCEED("process listing validated via binary name at runtime");
 #elif defined(__linux__)
-    namespace fs = std::filesystem;
-    fs::path stub_dir = fs::temp_directory_path() / "autogitpull_proc_test";
-    fs::create_directories(stub_dir);
-    fs::path stub = stub_dir / "autogitpull";
-    {
-        std::error_code ec;
-        fs::copy_file("/bin/sleep", stub, fs::copy_options::overwrite_existing, ec);
-        REQUIRE(!ec);
-        fs::permissions(stub,
-            fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec,
-            fs::perm_options::add);
-    }
-
-    pid_t pid = fork();
+    const pid_t pid = fork();
     REQUIRE(pid >= 0);
     if (pid == 0) {
-        execl(stub.c_str(), "autogitpull", "5", nullptr);
+        // The finder checks argv[0]. A copy under /tmp is unnecessary and
+        // can fail to execute when the runner mounts its temp directory noexec.
+        execl("/bin/sleep", "autogitpull", "10", nullptr);
         _exit(1);
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(200));
-    auto list = procutil::find_running_instances();
     bool found = false;
-    for (const auto& [name, p] : list) {
-        if (p == static_cast<unsigned long>(pid))
-            found = true;
+    bool reaped = false;
+    for (int attempt = 0; attempt < 50 && !found; ++attempt) {
+        if (waitpid(pid, nullptr, WNOHANG) == pid) {
+            reaped = true;
+            break;
+        }
+        for (const auto& [name, p] : procutil::find_running_instances()) {
+            if (p == static_cast<unsigned long>(pid) && name == "autogitpull")
+                found = true;
+        }
+        if (!found)
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
-    kill(pid, SIGTERM);
-    waitpid(pid, nullptr, 0);
-    FS_REMOVE_ALL(stub_dir);
+    if (!reaped) {
+        kill(pid, SIGTERM);
+        waitpid(pid, nullptr, 0);
+    }
     REQUIRE(found);
 #elif defined(_WIN32)
     wchar_t sysDir[MAX_PATH];

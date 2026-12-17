@@ -33,7 +33,7 @@ jobs:
             generator: "Unix Makefiles"
             cmake_args: ""
           - name: macos-x64
-            runner: macos-13
+            runner: macos-15-intel
             shell: bash
             generator: "Unix Makefiles"
             cmake_args: "-DCMAKE_OSX_ARCHITECTURES=x86_64"
@@ -43,14 +43,14 @@ jobs:
             generator: "Unix Makefiles"
             cmake_args: "-DCMAKE_OSX_ARCHITECTURES=arm64"
           - name: windows-x64
-            runner: windows-latest
+            runner: windows-2022
             shell: powershell
             generator: "Visual Studio 17 2022"
             cmake_args: ""
           - name: windows-arm64
             runner: windows-11-arm
             shell: powershell
-            generator: "Visual Studio 17 2022"
+            generator: "Visual Studio 18 2026"
             cmake_args: "-A ARM64"
     steps:
       - uses: actions/checkout@v4

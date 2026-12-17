@@ -669,7 +669,17 @@ int try_pull(const fs::path& repo, const string& remote_name, string& out_pull_l
             return 2;
         }
     }
-    auto perform_reset = [&](const git_oid& oid, const std::string& success_msg) -> int {
+    auto perform_reset = [&](const git_oid& oid, const git_oid& local_oid,
+                             const std::string& success_msg) -> int {
+        if (!force_pull) {
+            const int fast_forward = git_graph_descendant_of(r.get(), &oid, &local_oid);
+            if (fast_forward != 1) {
+                out_pull_log = fast_forward == 0 ? "Not a fast-forward; local commits preserved"
+                                                 : "Could not verify branch ancestry; no reset";
+                finalize();
+                return fast_forward == 0 ? 3 : 2;
+            }
+        }
         git_object* raw_target = nullptr;
         if (git_object_lookup(&raw_target, r.get(), &oid, GIT_OBJECT_COMMIT) != 0) {
             out_pull_log = "Lookup failed";
@@ -746,7 +756,7 @@ int try_pull(const fs::path& repo, const string& remote_name, string& out_pull_l
             finalize();
             return 3;
         }
-        return perform_reset(desired_oid, std::string("Checked out ") + *target_ref);
+        return perform_reset(desired_oid, local_oid, std::string("Checked out ") + *target_ref);
     }
 
     git_oid remote_oid;
@@ -772,7 +782,7 @@ int try_pull(const fs::path& repo, const string& remote_name, string& out_pull_l
         finalize();
         return 3;
     }
-    return perform_reset(remote_oid, "Fast-forwarded");
+    return perform_reset(remote_oid, local_oid, force_pull ? "Reset to remote" : "Fast-forwarded");
 }
 
 /**

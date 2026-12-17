@@ -85,7 +85,7 @@ void execute_pull(const fs::path& p, RepoInfo& ri, std::map<fs::path, RepoInfo>&
             log_info(p.string() + " package-lock reset and pulled");
     } else if (code == 3) {
         ri.status = RS_DIRTY;
-        ri.message = "Local changes present";
+        ri.message = pull_log;
     } else if (code == git::TRY_PULL_TIMEOUT) {
         ri.status = RS_TIMEOUT;
         ri.message = "Pull timed out";
@@ -107,10 +107,12 @@ void execute_pull(const fs::path& p, RepoInfo& ri, std::map<fs::path, RepoInfo>&
     } else {
         ri.status = RS_ERROR;
         ri.message = "Pull failed (see log)";
-        if ((skip_unavailable && !was_accessible) || skip_accessible_errors)
+        if ((skip_unavailable && !was_accessible) || skip_accessible_errors) {
+            std::lock_guard<std::mutex> lk(mtx);
             skip_repos.insert(p);
-        else
+        } else {
             std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
         if (logger_initialized())
             log_error(p.string() + " pull failed");
     }
