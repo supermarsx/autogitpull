@@ -107,10 +107,12 @@ void execute_pull(const fs::path& p, RepoInfo& ri, std::map<fs::path, RepoInfo>&
     } else {
         ri.status = RS_ERROR;
         ri.message = "Pull failed (see log)";
-        if ((skip_unavailable && !was_accessible) || skip_accessible_errors)
+        if ((skip_unavailable && !was_accessible) || skip_accessible_errors) {
+            std::lock_guard<std::mutex> lk(mtx);
             skip_repos.insert(p);
-        else
+        } else {
             std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
         if (logger_initialized())
             log_error(p.string() + " pull failed");
     }
