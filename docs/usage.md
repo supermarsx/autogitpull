@@ -2,6 +2,8 @@
 
 ## Before automating a pull
 
+**Released binary warning:** [v0.1.0](https://github.com/supermarsx/autogitpull/releases/tag/v0.1.0) predates the fast-forward safety check. A normal pull can move a clean branch off local-only commits. Use `--check-only` with that release. For scheduled updates, [build current `main`](development.md#build-and-test) or use a build verified to contain the fix.
+
 Start by checking a folder of repositories you own:
 
 ```sh
@@ -9,14 +11,14 @@ autogitpull "/path/to/repos" --cli --single-run --check-only
 ```
 
 - **Check only:** Does not move the checked-out branch or touch the working tree. It can contact the remote, download Git objects and tags, and update remote-tracking refs. `--dry-run` also skips the final pull, but is not an offline mode.
-- **Normal pull:** Dirty repositories are skipped. Clean branches advance only when the target is a descendant of the current commit. A local-ahead or diverged branch is left intact; AutoGitPull does not merge or rebase it. A shallow clone can lack enough history to prove ancestry.
+- **Normal pull on current `main`:** Dirty repositories are skipped. Clean branches advance only when the target is a descendant of the current commit. A local-ahead or diverged branch is left intact; AutoGitPull does not merge or rebase it. A shallow clone can lack enough history to prove ancestry.
 - **Force pull:** `--force-pull` (alias `--discard-dirty`) opts out of those protections. It can discard staged and unstaged work, remove untracked paths in the way, and move the branch off local-only commits. Only use it on disposable clones. Check config files for per-repository force settings before unattended runs.
 - **App reset:** `--hard-reset` is separate from Git reset. It removes AutoGitPull's logs, configs, and lock files and requires `--confirm-reset`.
 
 ## Usage
 
 ```sh
-# Start the terminal UI and update eligible repositories
+# Start the terminal UI and update eligible repositories (fixed build only)
 autogitpull "/path/to/repos"
 
 # Check repositories in subfolders too

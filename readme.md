@@ -12,17 +12,19 @@ and shows progress either in an interactive TUI or with plain console output.
 
 ## Quick start
 
-Download the binary for Windows, macOS, or Linux (x64 or ARM64). Use its actual filename, or rename it to `autogitpull` (`autogitpull.exe` on Windows). The examples assume it is on your PATH.
+**Released binary warning:** [v0.1.0](https://github.com/supermarsx/autogitpull/releases/tag/v0.1.0) predates the fast-forward safety check. A normal pull can move a clean branch off local-only commits. Use `--check-only` with that release. For scheduled updates, [build current `main`](docs/development.md#build-and-test) or use a build verified to contain the fix.
+
+Use the binary’s actual filename, or rename it to `autogitpull` (`autogitpull.exe` on Windows). The examples assume it is on your PATH.
 
 ```sh
 # Check once without merging or resetting the working tree
 autogitpull "/path/to/repos" --cli --single-run --check-only
 
-# Watch and update from the terminal UI
+# Watch and update from the terminal UI (fixed build only)
 autogitpull "/path/to/repos"
 ```
 
-Normal pulls skip dirty repositories and preserve local-only commits. **`--force-pull` can discard both.** [Read the safety notes](docs/usage.md#before-automating-a-pull) before automating a pull.
+On current `main`, normal pulls skip dirty repositories and preserve local-only commits. **`--force-pull` can discard both.** [Read the safety notes](docs/usage.md#before-automating-a-pull) before automating a pull.
 
 ## Documentation
 
