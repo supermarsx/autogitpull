@@ -23,6 +23,7 @@
 #include <memory>
 
 #include "scanner.hpp"
+#include "rescan_paths.hpp"
 #include "thread_compat.hpp"
 #include "arg_parser.hpp"
 #include "git_utils.hpp"
@@ -555,12 +556,8 @@ int run_event_loop(Options opts) {
                 roots.insert(roots.end(), opts.include_dirs.begin(), opts.include_dirs.end());
                 auto new_repos =
                     build_repo_list(roots, opts.recursive_scan, opts.ignore_dirs, opts.max_depth);
-                if (opts.keep_first_valid) {
-                    for (const auto& p : first_validated) {
-                        if (std::find(new_repos.begin(), new_repos.end(), p) == new_repos.end())
-                            new_repos.push_back(p);
-                    }
-                }
+                if (opts.keep_first_valid)
+                    agp::append_new_paths(new_repos, first_validated);
                 if (opts.sort_mode == Options::ALPHA)
                     std::sort(new_repos.begin(), new_repos.end(), path_less);
                 else if (opts.sort_mode == Options::REVERSE)
@@ -575,10 +572,7 @@ int run_event_loop(Options opts) {
                                          "", 0,          "",           0,  false, false};
                     }
                 }
-                for (const auto& p : new_repos) {
-                    if (std::find(all_repos.begin(), all_repos.end(), p) == all_repos.end())
-                        all_repos.push_back(p);
-                }
+                agp::append_new_paths(all_repos, new_repos);
                 if (opts.sort_mode == Options::ALPHA)
                     std::sort(all_repos.begin(), all_repos.end(), path_less);
                 else if (opts.sort_mode == Options::REVERSE)

@@ -1,5 +1,8 @@
 #include "test_common.hpp"
+#include "rescan_paths.hpp"
+#include <algorithm>
 #include <chrono>
+#include <set>
 #include <vector>
 
 TEST_CASE("get_local_hash surfaces error for missing repo") {
@@ -485,4 +488,22 @@ TEST_CASE("recursive discovery skips Git internals but keeps nested checkouts") 
     REQUIRE(std::find(repos.begin(), repos.end(), outer) != repos.end());
     REQUIRE(std::find(repos.begin(), repos.end(), nested) != repos.end());
     FS_REMOVE_ALL(root);
+}
+
+TEST_CASE("Rescan appends novel paths without changing retained order or identity") {
+    std::vector<fs::path> existing{"root/a", "root/a"};
+    const std::vector<fs::path> discovered{"root//a", "root/b", "root/b", "root/./a", "root/A"};
+    const std::set<fs::path> retained{"root/c", "root/b"};
+    auto expected = existing;
+    const auto append_linear = [&](const auto& paths) {
+        for (const auto& p : paths) {
+            if (std::find(expected.begin(), expected.end(), p) == expected.end())
+                expected.push_back(p);
+        }
+    };
+    append_linear(discovered);
+    append_linear(retained);
+    agp::append_new_paths(existing, discovered);
+    agp::append_new_paths(existing, retained);
+    REQUIRE(existing == expected);
 }
