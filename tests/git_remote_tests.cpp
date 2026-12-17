@@ -161,3 +161,65 @@ TEST_CASE("mutant_should_pull skips unchanged repos") {
     FS_REMOVE_ALL(remote);
     FS_REMOVE(opts.mutant_config);
 }
+
+TEST_CASE("remote queries reject deleted branches without pruning cached refs") {
+    if (!have_git()) {
+        WARN("git not available; skipping");
+        return;
+    }
+    git::GitInitGuard guard;
+    fs::path repo, remote;
+    std::string hash;
+    std::time_t ctime;
+    setup_repo(repo, remote, hash, ctime);
+    const auto git_in = [&](const std::string& command) {
+        REQUIRE(std::system(("git -C \"" + repo.string() + "\" " + command + REDIR).c_str()) ==
+                0);
+    };
+    git_in("config remote.origin.prune false");
+    git_in("push origin HEAD:refs/heads/temporary");
+    REQUIRE(git::get_remote_hash(repo, "origin", "temporary").value() == hash);
+    REQUIRE(git::get_remote_commit_time(repo, "origin", "temporary") == ctime);
+    REQUIRE(std::system(("git --git-dir=\"" + remote.string() +
+                         "\" update-ref -d refs/heads/temporary" + REDIR).c_str()) == 0);
+    git_in("show-ref --verify --quiet refs/remotes/origin/temporary");
+
+    bool auth_failed = false;
+    std::string error;
+    REQUIRE_FALSE(git::get_remote_hash(repo, "origin", "temporary", false, &auth_failed, &error));
+    REQUIRE(error == "Remote branch not advertised: temporary");
+    REQUIRE_FALSE(auth_failed);
+    REQUIRE(git::get_remote_commit_time(repo, "origin", "temporary") == 0);
+    // Inspecting a remote must not override its configured no-prune policy.
+    git_in("show-ref --verify --quiet refs/remotes/origin/temporary");
+    REQUIRE(git::get_remote_hash(repo, "origin", "master").value() == hash);
+
+    FS_REMOVE_ALL(repo);
+    FS_REMOVE_ALL(remote);
+}
+
+TEST_CASE("remote queries accept branch advertised under a custom tracking refspec") {
+    if (!have_git()) {
+        WARN("git not available; skipping");
+        return;
+    }
+    git::GitInitGuard guard;
+    fs::path repo, remote;
+    std::string hash;
+    std::time_t ctime;
+    setup_repo(repo, remote, hash, ctime);
+    const auto git_in = [&](const std::string& command) {
+        REQUIRE(std::system(("git -C \"" + repo.string() + "\" " + command + REDIR).c_str()) ==
+                0);
+    };
+    git_in("config --replace-all remote.origin.fetch +refs/heads/temporary:refs/remotes/custom/renamed");
+    // Make the bare repo advertise the branch without a push updating tracking refs.
+    REQUIRE(std::system(("git --git-dir=\"" + remote.string() +
+                         "\" update-ref refs/heads/temporary " + hash + REDIR).c_str()) == 0);
+    REQUIRE(git::get_remote_hash(repo, "origin", "temporary").value() == hash);
+    REQUIRE(git::get_remote_commit_time(repo, "origin", "temporary") == ctime);
+    git_in("show-ref --verify --quiet refs/remotes/custom/renamed");
+
+    FS_REMOVE_ALL(repo);
+    FS_REMOVE_ALL(remote);
+}
