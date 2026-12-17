@@ -389,6 +389,36 @@ optional<string> get_remote_hash(const fs::path& repo, const string& remote, con
     return oid_to_hex(oid);
 }
 
+BranchRelation compare_branch_tips(const fs::path& repo, const string& local,
+                                   const string& remote) {
+    git_oid local_oid;
+    git_oid remote_oid;
+    if (git_oid_fromstr(&local_oid, local.c_str()) != 0 ||
+        git_oid_fromstr(&remote_oid, remote.c_str()) != 0)
+        return BranchRelation::Unknown;
+    if (git_oid_equal(&local_oid, &remote_oid))
+        return BranchRelation::Equal;
+
+    git_repository* raw_repo = nullptr;
+    if (git_repository_open(&raw_repo, repo.string().c_str()) != 0)
+        return BranchRelation::Unknown;
+    repo_ptr r(raw_repo);
+    // Missing parents in shallow history can look like divergence.
+    if (git_repository_is_shallow(r.get()) != 0)
+        return BranchRelation::Unknown;
+    size_t ahead = 0;
+    size_t behind = 0;
+    if (git_graph_ahead_behind(&ahead, &behind, r.get(), &local_oid, &remote_oid) != 0)
+        return BranchRelation::Unknown;
+    if (ahead && behind)
+        return BranchRelation::Diverged;
+    if (ahead)
+        return BranchRelation::LocalAhead;
+    if (behind)
+        return BranchRelation::LocalBehind;
+    return BranchRelation::Unknown;
+}
+
 /**
  * @brief Retrieve the commit time of a remote branch.
  *

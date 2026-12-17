@@ -120,16 +120,40 @@ static bool determine_pull_action(const fs::path& p, RepoInfo& ri, bool check_on
             ri.commit = local.substr(0, 7);
             return false;
         }
+        if (check_only) {
+            switch (git::compare_branch_tips(p, local, remote_hash)) {
+            case git::BranchRelation::Equal:
+                ri.status = RS_UP_TO_DATE;
+                ri.message = "Up to date";
+                break;
+            case git::BranchRelation::LocalBehind:
+                ri.status = RS_REMOTE_AHEAD;
+                ri.message = "Remote ahead";
+                break;
+            case git::BranchRelation::LocalAhead:
+                ri.status = RS_LOCAL_AHEAD;
+                ri.message = "Local branch ahead";
+                break;
+            case git::BranchRelation::Diverged:
+                ri.status = RS_DIVERGED;
+                ri.message = "Branches diverged";
+                break;
+            case git::BranchRelation::Unknown:
+                ri.status = RS_ANCESTRY_UNKNOWN;
+                ri.message = "Tips differ; ancestry unavailable";
+                break;
+            }
+            ri.commit = local.substr(0, 7);
+            return false;
+        }
     }
 
     if (check_only) {
-        ri.status = RS_REMOTE_AHEAD;
-        ri.message = hash_check ? "Remote ahead" : "Update possible";
+        ri.status = RS_ANCESTRY_UNKNOWN;
+        ri.message = "Ancestry not checked";
         ri.commit = git::get_local_hash(p).value_or("");
         if (ri.commit.size() > 7)
             ri.commit = ri.commit.substr(0, 7);
-        if (logger_initialized())
-            log_debug(p.string() + " remote ahead");
         return false;
     }
 

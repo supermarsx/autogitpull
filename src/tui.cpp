@@ -271,6 +271,18 @@ std::string render_repo_entry(const fs::path& p, const RepoInfo& ri, bool show_s
         color = c.magenta;
         status_s = "RemoteUp";
         break;
+    case RS_LOCAL_AHEAD:
+        color = c.magenta;
+        status_s = "LocalUp";
+        break;
+    case RS_DIVERGED:
+        color = c.magenta;
+        status_s = "Diverged";
+        break;
+    case RS_ANCESTRY_UNKNOWN:
+        color = c.magenta;
+        status_s = "Unknown";
+        break;
     case RS_TEMPFAIL:
         color = c.red;
         status_s = "TempFail";

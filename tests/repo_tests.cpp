@@ -472,3 +472,63 @@ TEST_CASE("scan_repos resets statuses to pending") {
     REQUIRE(infos[p].status == RS_PENDING);
     REQUIRE(infos[p].progress == 0);
 }
+
+TEST_CASE("check-only reports actual branch ancestry without moving HEAD") {
+    if (!have_git()) {
+        WARN("git not available; skipping");
+        return;
+    }
+    git::GitInitGuard guard;
+    fs::path remote;
+    fs::path seed;
+    create_seed_remote(remote, seed, "base");
+    const fs::path work = seed.string() + "_check";
+    const auto quote = [](const fs::path& path) { return "\"" + path.string() + "\""; };
+    const auto run = [](const std::string& cmd) {
+        REQUIRE(std::system((cmd + REDIR).c_str()) == 0);
+    };
+    run("git clone " + quote(remote) + " " + quote(work));
+    const auto git_in = [&](const fs::path& p, const std::string& cmd) {
+        run("git -C " + quote(p) + " " + cmd);
+    };
+    git_in(work, "config user.email fixture@example.invalid");
+    git_in(work, "config user.name fixture");
+
+    std::map<fs::path, RepoInfo> infos;
+    std::set<fs::path> skip;
+    std::mutex mtx;
+    std::atomic<bool> scanning(false);
+    std::atomic<bool> running(true);
+    std::string act;
+    std::mutex act_mtx;
+    const auto check = [&](bool hashes, RepoStatus expected) {
+        const auto initial = git::get_local_hash(work);
+        REQUIRE(initial);
+        scan_repos({work}, infos, skip, mtx, scanning, running, act, act_mtx, false, "origin",
+                   fs::path(), true, hashes, 1, 0, 0, 0, 0, 0, true, false, false, false,
+                   true, true, false, fs::path(), std::nullopt, std::chrono::seconds(0), false,
+                   std::chrono::seconds(0), false, false, {}, false);
+        REQUIRE(infos.at(work).status == expected);
+        REQUIRE(git::get_local_hash(work) == initial);
+    };
+
+    check(true, RS_UP_TO_DATE);
+    check(false, RS_ANCESTRY_UNKNOWN);
+    const auto base = git::get_local_hash(work).value();
+    std::ofstream(work / "file.txt", std::ios::app) << " local";
+    git_in(work, "commit -am local");
+    check(true, RS_LOCAL_AHEAD);
+    std::ofstream(seed / "file.txt", std::ios::app) << " remote";
+    git_in(seed, "commit -am remote");
+    git_in(seed, "push origin HEAD");
+    check(true, RS_DIVERGED);
+
+    git_in(work, "reset --hard " + base);
+    check(true, RS_REMOTE_AHEAD);
+    REQUIRE(git::compare_branch_tips(work, base, std::string(40, '1')) ==
+            git::BranchRelation::Unknown);
+
+    FS_REMOVE_ALL(work);
+    FS_REMOVE_ALL(seed);
+    FS_REMOVE_ALL(remote);
+}

@@ -87,6 +87,12 @@ std::optional<std::string> get_remote_hash(const fs::path& repo, const std::stri
                                            bool* auth_failed = nullptr,
                                            std::string* error = nullptr);
 
+enum class BranchRelation { Equal, LocalAhead, LocalBehind, Diverged, Unknown };
+
+/// Compare already available commit graphs, without fetching or moving references.
+BranchRelation compare_branch_tips(const fs::path& repo, const std::string& local,
+                                   const std::string& remote);
+
 /**
  * @brief Obtain the URL of the specified remote.
  *

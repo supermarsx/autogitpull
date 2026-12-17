@@ -116,6 +116,12 @@ std::string status_label(RepoStatus status) {
         return "RateLimit";
     case RS_REMOTE_AHEAD:
         return "RemoteUp";
+    case RS_LOCAL_AHEAD:
+        return "LocalUp";
+    case RS_DIVERGED:
+        return "Diverged";
+    case RS_ANCESTRY_UNKNOWN:
+        return "Unknown";
     case RS_TEMPFAIL:
         return "TempFail";
     }

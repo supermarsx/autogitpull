@@ -22,7 +22,10 @@ enum RepoStatus {
     RS_RATE_LIMIT,    ///< Hit remote rate limiting
     RS_REMOTE_AHEAD,  ///< Remote contains newer commits
     RS_TEMPFAIL,      ///< Previously accessible repo is now inaccessible
-    RS_NOT_GIT        ///< Path is not a git repository
+    RS_NOT_GIT,       ///< Path is not a git repository
+    RS_LOCAL_AHEAD,   ///< Local branch contains commits not on the remote
+    RS_DIVERGED,      ///< Both branches contain commits missing from the other
+    RS_ANCESTRY_UNKNOWN ///< Branch direction was not checked or could not be established
 };
 
 /**
