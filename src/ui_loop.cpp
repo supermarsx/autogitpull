@@ -340,28 +340,23 @@ int run_event_loop(Options opts) {
         }
     }
     prepare_repos(opts, all_repos, repo_infos);
-    size_t valid_count = 0;
-    for (const auto& p : all_repos) {
-        if (fs::is_directory(p) && git::is_git_repo(p)) {
-            ++valid_count;
-        }
-    }
+    const auto has_valid_repo = [&] {
+        return std::any_of(all_repos.begin(), all_repos.end(),
+                           [](const fs::path& p) { return fs::is_directory(p) && git::is_git_repo(p); });
+    };
+    bool valid_repo = has_valid_repo();
     int empty_attempts = 0;
-    while (valid_count == 0 && opts.wait_empty &&
+    while (!valid_repo && opts.wait_empty &&
            (opts.wait_empty_limit == 0 || empty_attempts < opts.wait_empty_limit)) {
         if (!opts.silent)
             std::cout << "No valid repositories found. Retrying in " << interval << "s..."
                       << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(interval));
         prepare_repos(opts, all_repos, repo_infos);
-        valid_count = 0;
-        for (const auto& p : all_repos) {
-            if (fs::is_directory(p) && git::is_git_repo(p))
-                ++valid_count;
-        }
+        valid_repo = has_valid_repo();
         ++empty_attempts;
     }
-    if (valid_count == 0) {
+    if (!valid_repo) {
         std::cout << "No valid repositories found. Exiting." << std::endl;
         return 0;
     }

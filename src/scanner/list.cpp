@@ -41,6 +41,11 @@ std::vector<fs::path> build_repo_list(const std::vector<fs::path>& roots, bool r
                     continue;
                 }
                 fs::path p = it->path();
+                // Repository bookkeeping is not a nested checkout.
+                if (p.filename() == ".git") {
+                    it.disable_recursion_pending();
+                    continue;
+                }
                 if (fs::is_symlink(p, ec)) {
                     fs::path resolved = fs::weakly_canonical(p, ec);
                     if (ec || !within_root(resolved)) {
@@ -50,6 +55,10 @@ std::vector<fs::path> build_repo_list(const std::vector<fs::path>& roots, bool r
                         continue;
                     }
                     p = resolved;
+                }
+                if (p.filename() == ".git") {
+                    it.disable_recursion_pending();
+                    continue;
                 }
                 if (max_depth > 0 && it.depth() >= static_cast<int>(max_depth)) {
                     it.disable_recursion_pending();
