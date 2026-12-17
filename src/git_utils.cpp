@@ -322,27 +322,30 @@ optional<string> get_current_branch(const fs::path& repo, string* error) {
 }
 
 /**
- * @brief Open a repository and fetch a remote.
+ * @brief Open a repository, fetch a remote and copy its advertised branch tip.
  *
  * @param repo           Path to repository.
  * @param remote         Name of remote to fetch.
+ * @param branch         Branch to find in the fetch's advertisement.
+ * @param oid            Output for the advertised tip.
  * @param use_credentials Whether to use credential callback.
  * @param auth_failed    Output flag set when authentication fails.
  * @param error          Optional output string for error details.
  * @return Pointer to opened repository or `nullptr` on failure.
  */
-static git_repository* open_and_fetch_remote(const fs::path& repo, const string& remote,
-                                             bool use_credentials, bool* auth_failed,
-                                             string* error) {
+static git_repository* open_and_fetch_remote_branch(const fs::path& repo, const string& remote,
+                                                    const string& branch, git_oid& oid,
+                                                    bool use_credentials, bool* auth_failed,
+                                                    string* error) {
     git_repository* raw_repo = nullptr;
     if (git_repository_open(&raw_repo, repo.string().c_str()) != 0) {
         set_error(error);
         return nullptr;
     }
+    repo_ptr r(raw_repo);
     git_remote* raw_remote = nullptr;
     if (git_remote_lookup(&raw_remote, raw_repo, remote.c_str()) != 0) {
         set_error(error);
-        git_repository_free(raw_repo);
         return nullptr;
     }
     remote_ptr remote_handle(raw_remote);
@@ -355,11 +358,27 @@ static git_repository* open_and_fetch_remote(const fs::path& repo, const string&
         if (auth_failed && e && e->message &&
             std::string(e->message).find("auth") != std::string::npos)
             *auth_failed = true;
-        git_repository_free(raw_repo);
         set_error(error);
         return nullptr;
     }
-    return raw_repo;
+    const git_remote_head** heads = nullptr;
+    size_t count = 0;
+    // The advertisement survives disconnect, but belongs to remote_handle.
+    // Copy the OID before that handle is destroyed; do not fetch again.
+    if (git_remote_ls(&heads, &count, remote_handle.get()) != 0) {
+        set_error(error);
+        return nullptr;
+    }
+    const string refname = "refs/heads/" + branch;
+    for (size_t i = 0; i < count; ++i) {
+        if (heads[i]->name && refname == heads[i]->name && !git_oid_is_zero(&heads[i]->oid)) {
+            oid = heads[i]->oid;
+            return r.release();
+        }
+    }
+    if (error)
+        *error = "Remote branch not advertised: " + branch;
+    return nullptr;
 }
 
 /**
@@ -375,17 +394,11 @@ static git_repository* open_and_fetch_remote(const fs::path& repo, const string&
  */
 optional<string> get_remote_hash(const fs::path& repo, const string& remote, const string& branch,
                                  bool use_credentials, bool* auth_failed, string* error) {
-    git_repository* raw_repo =
-        open_and_fetch_remote(repo, remote, use_credentials, auth_failed, error);
-    if (!raw_repo)
-        return nullopt;
-    repo_ptr r(raw_repo);
     git_oid oid;
-    string refname = string("refs/remotes/") + remote + "/" + branch;
-    if (git_reference_name_to_id(&oid, r.get(), refname.c_str()) != 0) {
-        set_error(error);
+    repo_ptr r(open_and_fetch_remote_branch(repo, remote, branch, oid, use_credentials,
+                                            auth_failed, error));
+    if (!r)
         return nullopt;
-    }
     return oid_to_hex(oid);
 }
 
@@ -432,14 +445,10 @@ BranchRelation compare_branch_tips(const fs::path& repo, const string& local,
 std::time_t get_remote_commit_time(const fs::path& repo, const std::string& remote,
                                    const std::string& branch, bool use_credentials,
                                    bool* auth_failed) {
-    git_repository* raw_repo =
-        open_and_fetch_remote(repo, remote, use_credentials, auth_failed, nullptr);
-    if (!raw_repo)
-        return 0;
-    repo_ptr r(raw_repo);
     git_oid oid;
-    std::string refname = std::string("refs/remotes/") + remote + "/" + branch;
-    if (git_reference_name_to_id(&oid, r.get(), refname.c_str()) != 0)
+    repo_ptr r(open_and_fetch_remote_branch(repo, remote, branch, oid, use_credentials,
+                                            auth_failed, nullptr));
+    if (!r)
         return 0;
     git_commit* commit = nullptr;
     if (git_commit_lookup(&commit, r.get(), &oid) != 0)
