@@ -16,7 +16,7 @@ and shows progress either in an interactive TUI or with plain console output.
 
 [![Download preview](https://img.shields.io/badge/download-v0.1.0%20preview-245A88?style=for-the-badge)](https://github.com/supermarsx/autogitpull/releases/tag/v0.1.0)
 [![Build from source](https://img.shields.io/badge/build-current%20main-2D6A4F?style=for-the-badge)](docs/development.md#build-and-test)
-[![User guide](https://img.shields.io/badge/read-user%20guide-50566E?style=for-the-badge)](docs/usage.md)
+[![Documentation](https://img.shields.io/badge/read-documentation-50566E?style=for-the-badge)](https://supermarsx.github.io/autogitpull/)
 
 ## Quick start
 
