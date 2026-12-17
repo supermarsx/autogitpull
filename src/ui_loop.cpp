@@ -342,7 +342,7 @@ int run_event_loop(Options opts) {
     prepare_repos(opts, all_repos, repo_infos);
     size_t valid_count = 0;
     for (const auto& p : all_repos) {
-        if (fs::is_directory(p) && git::is_git_repo(p)) {
+        if (fs::is_directory(p) && git::is_git_repo(p, opts.check_only)) {
             ++valid_count;
         }
     }
@@ -356,7 +356,7 @@ int run_event_loop(Options opts) {
         prepare_repos(opts, all_repos, repo_infos);
         valid_count = 0;
         for (const auto& p : all_repos) {
-            if (fs::is_directory(p) && git::is_git_repo(p))
+            if (fs::is_directory(p) && git::is_git_repo(p, opts.check_only))
                 ++valid_count;
         }
         ++empty_attempts;

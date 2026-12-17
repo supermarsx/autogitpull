@@ -48,9 +48,10 @@ using status_list_ptr = GitHandle<git_status_list, git_status_list_free>;
  * @brief Determine whether the given path is a Git repository.
  *
  * @param p Filesystem path to check.
- * @return `true` if a `.git` directory exists inside @a p.
+ * @param include_linked Also allow a validated linked worktree.
+ * @return `true` for a checkout that matches the requested policy.
  */
-bool is_git_repo(const fs::path& p);
+bool is_git_repo(const fs::path& p, bool include_linked = false);
 
 /**
  * @brief Get the commit hash pointed to by `HEAD`.

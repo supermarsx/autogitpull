@@ -26,7 +26,7 @@ namespace fs = std::filesystem;
 
 static bool validate_repo(const fs::path& p, RepoInfo& ri, std::set<fs::path>& skip_repos,
                           std::mutex& mtx, bool include_private, bool prev_pulled,
-                          const std::string& remote) {
+                          const std::string& remote, bool check_only) {
     if (!fs::exists(p)) {
         ri.status = RS_ERROR;
         ri.message = "Missing";
@@ -48,7 +48,7 @@ static bool validate_repo(const fs::path& p, RepoInfo& ri, std::set<fs::path>& s
     }
     ri.status = RS_CHECKING;
     ri.message = "";
-    if (!fs::is_directory(p) || !git::is_git_repo(p)) {
+    if (!fs::is_directory(p) || !git::is_git_repo(p, check_only)) {
         ri.status = RS_NOT_GIT;
         ri.message = "Not a git repo";
         if (logger_initialized())
@@ -210,7 +210,7 @@ void process_repo(const fs::path& p, std::map<fs::path, RepoInfo>& repo_infos,
         action = "Checking " + p.filename().string();
     }
     try {
-        if (!validate_repo(p, ri, skip_repos, mtx, include_private, prev_pulled, remote)) {
+        if (!validate_repo(p, ri, skip_repos, mtx, include_private, prev_pulled, remote, check_only)) {
             std::lock_guard<std::mutex> lk(mtx);
             repo_infos[p] = ri;
             return;

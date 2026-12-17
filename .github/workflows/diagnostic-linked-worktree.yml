@@ -1,0 +1,16 @@
+name: Disposable linked worktree CLI validation
+on:
+  push:
+    branches: [diagnostics/linked-worktree-check-only]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_NTLMCLIENT=OFF
+      - run: cmake --build build --target autogitpull -j 3
+      - run: bash scripts/diagnostic-linked-worktree.sh

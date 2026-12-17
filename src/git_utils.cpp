@@ -238,8 +238,23 @@ GitInitGuard::~GitInitGuard() { git_libgit2_shutdown(); }
  * @param p Filesystem path to inspect.
  * @return True if a `.git` directory exists.
  */
-bool is_git_repo(const fs::path& p) {
-    return fs::exists(p / ".git") && fs::is_directory(p / ".git");
+bool is_git_repo(const fs::path& p, bool include_linked) {
+    std::error_code ec;
+    const auto type = fs::status(p / ".git", ec);
+    if (fs::is_directory(type))
+        return true;
+    if (!include_linked || !fs::is_regular_file(type))
+        return false;
+
+    const auto path = p.string();
+    repo_ptr repo;
+    if (git_repository_open_ext(&repo.h, path.c_str(), GIT_REPOSITORY_OPEN_NO_SEARCH, nullptr) != 0 ||
+        !git_repository_is_worktree(repo.get()))
+        return false;
+
+    GitHandle<git_worktree, git_worktree_free> worktree;
+    return git_worktree_open_from_repository(&worktree.h, repo.get()) == 0 &&
+           git_worktree_validate(worktree.get()) == 0;
 }
 
 /**
