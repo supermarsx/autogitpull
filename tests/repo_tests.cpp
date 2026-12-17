@@ -504,10 +504,12 @@ TEST_CASE("check-only reports actual branch ancestry without moving HEAD") {
     const auto check = [&](bool hashes, RepoStatus expected) {
         const auto initial = git::get_local_hash(work);
         REQUIRE(initial);
-        scan_repos({work}, infos, skip, mtx, scanning, running, act, act_mtx, false, "origin",
+        // The fixture is a local bare remote, so opt into non-GitHub remotes.
+        scan_repos({work}, infos, skip, mtx, scanning, running, act, act_mtx, true, "origin",
                    fs::path(), true, hashes, 1, 0, 0, 0, 0, 0, true, false, false, false,
                    true, true, false, fs::path(), std::nullopt, std::chrono::seconds(0), false,
                    std::chrono::seconds(0), false, false, {}, false);
+        INFO(infos.at(work).message);
         REQUIRE(infos.at(work).status == expected);
         REQUIRE(git::get_local_hash(work) == initial);
     };
