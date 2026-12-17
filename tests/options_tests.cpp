@@ -653,3 +653,16 @@ TEST_CASE("set_proxy applies libgit2 option") {
 #endif
     git::set_proxy("");
 }
+
+TEST_CASE("TUI paging is opt in and needs interactive hotkeys") {
+    const char* plain[] = {"prog", "path"};
+    REQUIRE(parse_options(2, const_cast<char**>(plain)).tui_page_size == 0);
+    const char* valid[] = {"prog", "path", "--enable-hotkeys", "--tui-page-size", "40"};
+    REQUIRE(parse_options(5, const_cast<char**>(valid)).tui_page_size == 40);
+    const char* no_keys[] = {"prog", "path", "--tui-page-size", "40"};
+    REQUIRE_THROWS(parse_options(4, const_cast<char**>(no_keys)));
+    const char* invalid[] = {"prog", "path", "--enable-hotkeys", "--tui-page-size", "1001"};
+    REQUIRE_THROWS(parse_options(5, const_cast<char**>(invalid)));
+    const char* silent[] = {"prog", "path", "--enable-hotkeys", "--silent", "--tui-page-size", "40"};
+    REQUIRE_THROWS(parse_options(6, const_cast<char**>(silent)));
+}

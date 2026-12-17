@@ -116,6 +116,7 @@ struct Options {
     bool show_commit_author = false;
     bool show_pull_author = false;
     bool show_repo_count = false;
+    std::size_t tui_page_size = 0;
     bool censor_names = false;
     char censor_char = '*';
     bool session_dates_only = false;

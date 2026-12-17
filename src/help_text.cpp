@@ -69,6 +69,8 @@ void print_help(const char* prog) {
         {"--version", "-V", "", "Print program version and exit", "Display"},
         {"--show-runtime", "", "", "Display elapsed runtime", "Display"},
         {"--show-repo-count", "-Z", "", "Display number of repositories", "Display"},
+        {"--tui-page-size", "", "<1-1000>",
+         "Page TUI positions with [ and ] (requires --enable-hotkeys)", "Display"},
         {"--show-commit-date", "-T", "", "Display last commit time", "Display"},
         {"--show-commit-author", "-U", "", "Display last commit author", "Display"},
         {"--show-pull-author", "", "", "Show author when pull succeeds", "Display"},

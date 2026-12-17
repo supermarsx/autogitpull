@@ -106,6 +106,7 @@ requires `--confirm-alert` (or `--sudo-su`); the app reset requires
 | `--config-yaml` |  | Load options from YAML file |
 | `--enable-history` | false (disabled) | Enable command history |
 | `--enable-hotkeys` | false (disabled) | Enable TUI hotkeys |
+| `--tui-page-size <1-1000>` | Off (all rows) | With `--enable-hotkeys`, show a page of repository positions. Use `[` and `]` for previous/next. Existing skip and non-Git filters still apply, so a page can have fewer visible rows. |
 | `--rerun-last` | false (disabled) | Reuse args from .autogitpull.config |
 | `--save-args` | false (disabled) | Save args to config file |
 
