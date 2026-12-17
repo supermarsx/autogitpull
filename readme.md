@@ -12,7 +12,7 @@ and shows progress either in an interactive TUI or with plain console output.
 
 ## Quick start
 
-Download the binary for Windows, macOS, or Linux (x64 or ARM64). Use its actual filename, or rename it to `autogitpull` (`autogitpull.exe` on Windows). The examples assume it is on your PATH. Git must also be on PATH.
+Download the binary for Windows, macOS, or Linux (x64 or ARM64). Use its actual filename, or rename it to `autogitpull` (`autogitpull.exe` on Windows). The examples assume it is on your PATH.
 
 ```sh
 # Check once without merging or resetting the working tree
@@ -22,7 +22,7 @@ autogitpull "/path/to/repos" --cli --single-run --check-only
 autogitpull "/path/to/repos"
 ```
 
-Dirty repositories are skipped by default. **`--force-pull` discards uncommitted changes.** Only use it where local work is disposable. [Read the safety notes](docs/usage.md#before-automating-a-pull) before setting an explicit target ref on a repository with local commits.
+Normal pulls skip dirty repositories and preserve local-only commits. **`--force-pull` can discard both.** [Read the safety notes](docs/usage.md#before-automating-a-pull) before automating a pull.
 
 ## Documentation
 

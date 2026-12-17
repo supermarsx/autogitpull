@@ -2,26 +2,37 @@
 
 ## Before automating a pull
 
-Start with `--check-only` on a folder of repositories you own. It may fetch and update remote-tracking refs, but does not merge or reset your working tree. A clean working tree is not a backup: commits can still exist only on your local branch. Do not configure `pull-ref` or reset options on a branch with unpushed work you need to keep.
+Start by checking a folder of repositories you own:
+
+```sh
+autogitpull "/path/to/repos" --cli --single-run --check-only
+```
+
+- **Check only:** Does not move the checked-out branch or touch the working tree. It can contact the remote, download Git objects and tags, and update remote-tracking refs. `--dry-run` also skips the final pull, but is not an offline mode.
+- **Normal pull:** Dirty repositories are skipped. Clean branches advance only when the target is a descendant of the current commit. A local-ahead or diverged branch is left intact; AutoGitPull does not merge or rebase it. A shallow clone can lack enough history to prove ancestry.
+- **Force pull:** `--force-pull` (alias `--discard-dirty`) opts out of those protections. It can discard staged and unstaged work, remove untracked paths in the way, and move the branch off local-only commits. Only use it on disposable clones. Check config files for per-repository force settings before unattended runs.
+- **App reset:** `--hard-reset` is separate from Git reset. It removes AutoGitPull's logs, configs, and lock files and requires `--confirm-reset`.
 
 ## Usage
 
-`autogitpull <root-folder> [--include-private] [--show-skipped] [--show-notgit] [--show-version] [--version] [--interval <N[s|m|h|d|w|M|Y]>] [--refresh-rate <ms|s|m>] [--cpu-poll <N[s|m|h|d|w|M|Y]>] [--mem-poll <N[s|m|h|d|w|M|Y]>] [--thread-poll <N[s|m|h|d|w|M|Y]>] [--log-dir <path>] [--log-file <path>] [--max-log-size <bytes>] [--include-dir <dir>] [--ignore <dir>] [--recursive] [--max-depth <n>] [--log-level <level>] [--verbose] [--concurrency <n>] [--threads <n>] [--single-thread] [--max-threads <n>] [--cpu-percent <n.n>] [--cpu-cores <mask>] [--mem-limit <M/G>] [--check-only] [--no-hash-check] [--no-cpu-tracker] [--no-mem-tracker] [--no-thread-tracker] [--net-tracker] [--download-limit <KB/MB>] [--upload-limit <KB/MB>] [--disk-limit <KB/MB>] [--total-traffic-limit <KB/MB/GB>] [--cli] [--single-run] [--silent] [--force-pull] [--remove-lock] [--hard-reset] [--confirm-reset] [--confirm-alert] [--sudo-su] [--debug-memory] [--dump-state] [--dump-large <n>] [--attach <name>] [--background <name>] [--reattach <name>] [--persist[=name]] [--help]`
+```sh
+# Start the terminal UI and update eligible repositories
+autogitpull "/path/to/repos"
 
-### TLDR usage tips
+# Check repositories in subfolders too
+autogitpull "/path/to/repos" --cli --single-run --check-only --recursive
+```
 
-- For minimum memory footprint use `--single-thread`, trade off on performance/speed.
-- To override and discard local changes every time, use `--force-pull`; uncommitted work is erased as repositories reset to remote.
-- To only sync the latest repos you're working on use `--updated-since` 6h, to only sync repos updated in the last 6 hours.
-- To only show dates from repos that have been synced during the current session use `--session-dates-only`.
-
-Repositories with uncommitted changes are skipped by default to avoid losing work. Use `--force-pull` (alias: `--discard-dirty`) to reset such repositories to the remote state, permanently deleting their uncommitted changes.
+Run `autogitpull --help` or see the [CLI reference](cli_options.md) for all options.
+Use `--single-thread` to trade throughput for lower memory use. Use
+`--updated-since 6h` to focus on recent repositories, or
+`--session-dates-only` to show only dates recorded during this session.
 
 ### Usage options
 
 Most options have single-letter shorthands. Run `autogitpull --help` for a complete list.
 The full catalogue of flags with their default values is documented in
-[`docs/cli_options.md`](cli_options.md).
+[CLI reference](cli_options.md).
 
 #### Basics
 - `--include-private` (`-p`) – Include private repositories.
@@ -83,7 +94,7 @@ The full catalogue of flags with their default values is documented in
 - `--persist` (`-P`) `[name]` – Keep running after exit; optional run name.
 - `--respawn-limit` `<n[,min]>` – Respawn limit within minutes.
 - `--max-runtime` `<N[s|m|h|d|w|M|Y]>` – Exit after given runtime.
-- `--pull-timeout` (`-O`) `<N[s|m|h|d|w|M|Y]>` – Network operation timeout.
+- `--pull-timeout` (`-O`) `<N[s|m|h|d|w|M|Y]>` – Requested network timeout. Do not rely on it as a guaranteed deadline for a blocked libgit2 transfer.
 - `--exit-on-timeout` – Terminate worker if a poll exceeds the timeout.
 - `--print-skipped` – Print skipped repositories once.
 - `--keep-first` – Keep repositories validated on the first scan.
@@ -135,10 +146,11 @@ On macOS and Linux, `autogitpull` can run as a background service via
 - `--vmem` – Show virtual memory usage.
 
 #### Actions
-- `--check-only` (`-x`) – Only check for updates.
+- `--check-only` (`-x`) – Check without updating the checked-out branch; a fetch can still occur.
 - `--no-hash-check` (`-N`) – Always pull without hash check.
-- `--force-pull` (`-f`) – Reset repos to remote state, losing uncommitted changes and untracked files.
-- `--discard-dirty` – Alias for `--force-pull`; same data loss.
+- `--force-pull` (`-f`) – Force a reset to the selected target, risking local work and commits.
+- `--discard-dirty` – Alias for `--force-pull`.
+- `--pull-ref` `<ref-or-commit>` – Select a target for pulls that run. Use a fully qualified ref to avoid ambiguous names; this does not switch branches or bypass the ancestry check.
 - `--install-daemon` – Install background daemon.
 - `--uninstall-daemon` – Uninstall background daemon.
 - `--daemon-config` `<file>` – Config file for daemon install.
@@ -186,12 +198,12 @@ within a time window (set it to `0` for no limit).
 
 Frequently used options can be stored in a YAML file and loaded with `--config-yaml <file>`.
 Keys match the long option names without the leading dashes. Boolean flags should be set to `true` or `false`.
-Arguments provided on the command line override values from the YAML file. See `examples/example-config.yaml` and `examples/example-config.json` for complete examples.
+Arguments provided on the command line override values from the YAML file. See the [YAML example](../examples/example-config.yaml) and [JSON example](../examples/example-config.json) for available settings.
 
 ### JSON configuration
 
 Settings can also be provided in JSON format and loaded with `--config-json <file>`.
-The keys mirror the long command line options without the leading dashes. Values from the command line override those from the JSON file. See `examples/example-config.json` for a complete example.
+The keys mirror the long command line options without the leading dashes. Values from the command line override those from the JSON file. See the [JSON example](../examples/example-config.json) for available settings.
 
 ### Per-repository settings
 
@@ -203,8 +215,8 @@ YAML example:
 root: /home/user/repos
 repositories:
   /home/user/repos/foo:
-    force-pull: true
-    download-limit: 100
+    check-only: true
+    download-limit: 100KB
 ```
 
 JSON example:
@@ -214,8 +226,8 @@ JSON example:
   "root": "/home/user/repos",
   "repositories": {
     "/home/user/repos/foo": {
-      "force-pull": true,
-      "download-limit": 100
+      "check-only": true,
+      "download-limit": "100KB"
     }
   }
 }

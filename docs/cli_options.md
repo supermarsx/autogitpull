@@ -15,31 +15,35 @@ following keys:
 | `proxy` | string | Maps to `--proxy` |
 | `repositories` | object | Map of repository paths to option maps |
 
-All other top-level mappings are treated as option categories or repository
-overrides. Scalar keys outside this list are rejected.
+Other scalar keys can specify CLI options without their leading dashes.
+Ordinary nested mappings group options; mappings keyed by paths may also
+define legacy repository overrides. See the [user guide](usage.md#per-repository-settings).
 
 ## Actions
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `--check-only` | false (disabled) | Only check for updates |
-| `--dry-run` | false (disabled) | Simulate pull operations without network access |
+| `--check-only` | false (disabled) | Check without updating the checked-out branch; may fetch |
+| `--dry-run` | false (disabled) | Skip the final pull; remote checks can still fetch |
 | `--confirm-alert` | false (disabled) | Confirm unsafe options |
 | `--confirm-reset` | false (disabled) | Confirm --hard-reset |
 | `--discard-dirty` | false (disabled) | Alias for --force-pull; resets repo to remote state |
-| `--force-pull` | false (disabled) | Reset repos to remote state, losing uncommitted work |
+| `--force-pull` | false (disabled) | Reset to the selected target, risking local changes and commits |
 | `--hard-reset` | false (disabled) | Remove logs, configs, and lock files |
 | `--list-instances` | false (disabled) | List running instance names and PIDs |
 | `--no-hash-check` | false (feature enabled) | Always pull without hash check |
 | `--sudo-su` | false (disabled) | Suppress confirmation alerts |
 | `--post-pull-hook` |  | Command to execute after successful pull |
+| `--pull-ref` |  | Use a ref or commit for pulls that run; does not switch branches |
 | `--confirm-mutant` | false (disabled) | Confirm enabling mutant mode |
 
 ### Destructive Actions
 
-These flags permanently alter data and require explicit confirmation:
+These flags can permanently alter data. The command-line force option
+requires `--confirm-alert` (or `--sudo-su`); the app reset requires
+`--confirm-reset`. Keep force settings out of configs for working clones:
 
-- `--force-pull` (alias `--discard-dirty`): Resets each repository to match its remote, deleting uncommitted changes and untracked files.
+- `--force-pull` (alias `--discard-dirty`): Disables dirty-worktree and ancestry protections. A hard reset can discard changes, remove untracked paths in the way, and move the branch off local-only commits. See the [safety guide](usage.md#before-automating-a-pull).
 - `--hard-reset`: Wipes autogitpull's log files, configuration files, and lock files under the specified root directory.
 
 ## Basics
@@ -197,16 +201,14 @@ These flags permanently alter data and require explicit confirmation:
 | `--background` | false (disabled) | Run in background with attach name |
 | `--cli` | false (disabled) | Use console output |
 | `--exit-on-timeout` | false (disabled) | Terminate worker on poll timeout |
-| `--exit-on-timeout` | false (disabled) | Terminate worker on poll timeout |
 | `--keep-first` | false (disabled) | Keep repos validated on first scan |
 | `--max-runtime` | 0 | Exit after given runtime (s, m, h, d, w, M, Y) |
 | `--persist` | false (disabled) | Keep running after exit (optional name) |
 | `--print-skipped` | false (disabled) | Print skipped repositories once |
-| `--pull-timeout` | 0 | Network operation timeout (s, m, h, d, w, M, Y) |
+| `--pull-timeout` | 0 | Requested network timeout; not a guaranteed deadline (s, m, h, d, w, M, Y) |
 | `--mutant` | false (disabled) | Enable full auto mutant mode with smart verification and adaptive timeouts |
 | `--recover-mutant` | false (disabled) | Recover persisted mutant session |
 | `--mutant-config` |  | Path to mutant config file |
-| `--pull-timeout` | 0 | Network operation timeout (s, m, h, d, w, M, Y) |
 | `--reattach` | false (disabled) | Reattach to background process |
 | `--respawn-limit` | 0 | Respawn limit within minutes |
 | `--respawn-delay` | 1s | Delay between worker respawns (ms, s, m, h, d, w, M, Y) |
