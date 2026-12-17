@@ -395,8 +395,8 @@ static git_repository* open_and_fetch_remote_branch(const fs::path& repo, const 
 optional<string> get_remote_hash(const fs::path& repo, const string& remote, const string& branch,
                                  bool use_credentials, bool* auth_failed, string* error) {
     git_oid oid;
-    repo_ptr r(open_and_fetch_remote_branch(repo, remote, branch, oid, use_credentials,
-                                            auth_failed, error));
+    repo_ptr r(open_and_fetch_remote_branch(repo, remote, branch, oid, use_credentials, auth_failed,
+                                            error));
     if (!r)
         return nullopt;
     return oid_to_hex(oid);
@@ -446,8 +446,8 @@ std::time_t get_remote_commit_time(const fs::path& repo, const std::string& remo
                                    const std::string& branch, bool use_credentials,
                                    bool* auth_failed) {
     git_oid oid;
-    repo_ptr r(open_and_fetch_remote_branch(repo, remote, branch, oid, use_credentials,
-                                            auth_failed, nullptr));
+    repo_ptr r(open_and_fetch_remote_branch(repo, remote, branch, oid, use_credentials, auth_failed,
+                                            nullptr));
     if (!r)
         return 0;
     git_commit* commit = nullptr;
