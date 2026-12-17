@@ -7,12 +7,18 @@ and shows progress either in an interactive TUI or with plain console output.
 
 <img width="625" height="646" alt="image" src="https://github.com/user-attachments/assets/678db386-a9b8-4e39-9ae5-ef1ea762ae7d" />
 
-[Download the latest release](https://github.com/supermarsx/autogitpull/releases/latest) · [Rolling builds](https://github.com/supermarsx/autogitpull/releases?q=rolling-v&expanded=true) · [CI](https://github.com/supermarsx/autogitpull/actions)
-[![Downloads](https://img.shields.io/github/downloads/supermarsx/autogitpull/total)](https://github.com/supermarsx/autogitpull/releases)
+[![Downloads](https://img.shields.io/github/downloads/supermarsx/autogitpull/total?style=flat-square&label=downloads)](https://github.com/supermarsx/autogitpull/releases)
+[![Stars](https://img.shields.io/github/stars/supermarsx/autogitpull?style=flat-square&label=stars)](https://github.com/supermarsx/autogitpull/stargazers)
+[![License](https://img.shields.io/github/license/supermarsx/autogitpull?style=flat-square)](license.md)
+[![Tests](https://img.shields.io/github/actions/workflow/status/supermarsx/autogitpull/tests.yml?branch=main&style=flat-square&label=tests)](https://github.com/supermarsx/autogitpull/actions/workflows/tests.yml)
+
+> **Released binary warning:** [v0.1.0](https://github.com/supermarsx/autogitpull/releases/tag/v0.1.0) predates the fast-forward safety check. A normal pull can move a clean branch off local-only commits. Use `--check-only` with that release. For scheduled updates, [build current `main`](docs/development.md#build-and-test) or use a build verified to contain the fix.
+
+[![Download preview](https://img.shields.io/badge/download-v0.1.0%20preview-245A88?style=for-the-badge)](https://github.com/supermarsx/autogitpull/releases/tag/v0.1.0)
+[![Build from source](https://img.shields.io/badge/build-current%20main-2D6A4F?style=for-the-badge)](docs/development.md#build-and-test)
+[![User guide](https://img.shields.io/badge/read-user%20guide-50566E?style=for-the-badge)](docs/usage.md)
 
 ## Quick start
-
-**Released binary warning:** [v0.1.0](https://github.com/supermarsx/autogitpull/releases/tag/v0.1.0) predates the fast-forward safety check. A normal pull can move a clean branch off local-only commits. Use `--check-only` with that release. For scheduled updates, [build current `main`](docs/development.md#build-and-test) or use a build verified to contain the fix.
 
 Use the binary’s actual filename, or rename it to `autogitpull` (`autogitpull.exe` on Windows). The examples assume it is on your PATH.
 
