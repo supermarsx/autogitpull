@@ -644,7 +644,11 @@ int run_event_loop(Options opts) {
             if (ch != 0 && ch != 224) {
                 char c = static_cast<char>(ch);
                 if (tui_page_key(c, tui_page, all_repos.size(), opts.tui_page_size)) {
-                    confirm_quit = false;
+                    if (confirm_quit) {
+                        confirm_quit = false;
+                        std::lock_guard<std::mutex> lk(action_mtx);
+                        current_action = confirm_prev_action;
+                    }
                 } else if (c == 'r') {
                     countdown_ms = std::chrono::milliseconds(0);
                     user_message = "Scanning now";
@@ -688,7 +692,11 @@ int run_event_loop(Options opts) {
             if (ch != EOF) {
                 char c = static_cast<char>(ch);
                 if (tui_page_key(c, tui_page, all_repos.size(), opts.tui_page_size)) {
-                    confirm_quit = false;
+                    if (confirm_quit) {
+                        confirm_quit = false;
+                        std::lock_guard<std::mutex> lk(action_mtx);
+                        current_action = confirm_prev_action;
+                    }
                 } else if (c == 'r') {
                     countdown_ms = std::chrono::milliseconds(0);
                     user_message = "Scanning now";
