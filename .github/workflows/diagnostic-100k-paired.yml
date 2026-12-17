@@ -1,0 +1,27 @@
+name: Paired 100k local repository benchmark
+on:
+  push:
+    branches: [diagnostics/local-100k-paired]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build baseline and challenger on the same runner
+        run: |
+          set -euo pipefail
+          lscpu | grep -E 'Model name|^CPU\(s\):'
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_NTLMCLIENT=OFF
+          cmake --build build --target autogitpull -j 3
+          cp build/autogitpull "$RUNNER_TEMP/agp-candidate"
+          git restore --source=6ef0d741712129ee6bf522cc10481eb8c70460e6 -- src/scanner/list.cpp src/ui_loop.cpp
+          cmake --build build --target autogitpull -j 3
+          cp build/autogitpull "$RUNNER_TEMP/agp-baseline"
+      - name: Alternate execution order on the same fixtures
+        run: bash scripts/diagnostic-100k-local.sh "$RUNNER_TEMP/agp-baseline" "$RUNNER_TEMP/agp-candidate"
