@@ -14,7 +14,7 @@ and shows progress either in an interactive TUI or with plain console output.
 
 > **Released binary warning:** [v0.1.0](https://github.com/supermarsx/autogitpull/releases/tag/v0.1.0) predates the fast-forward safety check. A normal pull can move a clean branch off local-only commits. Use `--check-only` with that release. For scheduled updates, [build current `main`](docs/development.md#build-and-test) or use a build verified to contain the fix.
 
-[![Download preview](https://img.shields.io/badge/download-v0.1.0%20preview-245A88?style=for-the-badge)](https://github.com/supermarsx/autogitpull/releases/tag/v0.1.0)
+[![Download latest release](https://img.shields.io/badge/download-latest%20release-245A88?style=for-the-badge)](https://github.com/supermarsx/autogitpull/releases/latest)
 [![Build from source](https://img.shields.io/badge/build-current%20main-2D6A4F?style=for-the-badge)](docs/development.md#build-and-test)
 [![Documentation](https://img.shields.io/badge/read-documentation-50566E?style=for-the-badge)](https://supermarsx.github.io/autogitpull/)
 
