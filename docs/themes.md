@@ -3,6 +3,8 @@ title: Themes
 ---
 # Themes
 
+## Theme file format
+
 Color themes for the TUI can be supplied as JSON or YAML files containing ANSI escape codes for each color field:
 
 ```
@@ -18,10 +20,14 @@ Color themes for the TUI can be supplied as JSON or YAML files containing ANSI e
 }
 ```
 
+## Apply a theme
+
 Use the `--theme` option to select a theme file:
 
 ```
 autogitpull --root <path> --theme examples/themes/light.json
 ```
+
+## Customize a sample
 
 Sample themes are available under `examples/themes/`. Create your own by copying one of these files and adjusting the ANSI codes.

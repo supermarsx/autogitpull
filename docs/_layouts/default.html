@@ -10,14 +10,31 @@
   <a class="skip" href="#content">Skip to content</a>
   <header>
     <a class="brand" href="{{ '/' | relative_url }}"><span class="prompt" aria-hidden="true">$</span> AutoGitPull<span class="brand-section"> / docs</span></a>
-    <nav aria-label="Documentation">
-      <a href="{{ '/usage.html' | relative_url }}"{% if page.url == '/usage.html' %} aria-current="page"{% endif %}>User guide</a>
-      <a href="{{ '/cli_options.html' | relative_url }}"{% if page.url == '/cli_options.html' %} aria-current="page"{% endif %}>CLI reference</a>
-      <a href="{{ '/themes.html' | relative_url }}"{% if page.url == '/themes.html' %} aria-current="page"{% endif %}>Themes</a>
-      <a href="{{ '/development.html' | relative_url }}"{% if page.url == '/development.html' %} aria-current="page"{% endif %}>Development</a>
-      <a href="https://github.com/supermarsx/autogitpull">GitHub</a>
-    </nav>
+    <a class="source" href="https://github.com/supermarsx/autogitpull">GitHub ↗</a>
   </header>
-  <main id="content">{{ content }}</main>
+  <div class="docs-layout">
+    <aside class="sidebar">
+      <details open id="docs-menu">
+        <summary>Documentation menu</summary>
+        <div role="search" id="search-panel" hidden>
+          <label for="docs-search">Search docs</label>
+          <input type="search" id="docs-search" autocomplete="off" placeholder="Try: force pull">
+          <div id="search-status" role="status"></div>
+          <ol id="search-results"></ol>
+        </div>
+        <nav id="docs-nav" aria-label="Documentation">
+          {% assign routes = "/|/usage.html|/cli_options.html|/themes.html|/comparison.html|/development.html" | split: "|" %}
+          {% assign labels = "Overview|User guide|CLI reference|Themes|Comparison|Development" | split: "|" %}
+          {% for route in routes %}
+            <div class="nav-group">
+              <a href="{{ route | relative_url }}"{% if page.url == route or route == '/' and page.url == '/index.html' %} aria-current="page"{% endif %}>{{ labels[forloop.index0] }}</a>
+            </div>
+          {% endfor %}
+        </nav>
+      </details>
+    </aside>
+    <main id="content">{{ content }}</main>
+  </div>
+  <script defer src="{{ '/assets/docs.js' | relative_url }}"></script>
 </body>
 </html>
