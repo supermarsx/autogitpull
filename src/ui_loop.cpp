@@ -234,23 +234,22 @@ static void prepare_repos(const Options& opts, std::vector<fs::path>& all_repos,
 }
 
 // Render either the TUI or CLI output
-static void update_ui(const Options& opts, const std::vector<fs::path>& all_repos,
-                      const std::map<fs::path, RepoInfo>& repo_infos, int interval, int sec_left,
-                      bool scanning, const std::string& act,
-                      std::chrono::milliseconds& cli_countdown_ms, const std::string& message,
-                      int runtime_sec) {
-    (void)cli_countdown_ms;
-    if (!opts.silent && !opts.cli) {
-        bool show_affinity = opts.limits.cpu_core_mask != 0;
-        draw_tui(all_repos, repo_infos, interval, sec_left, scanning, act, opts.show_skipped,
-                 opts.show_notgit, opts.show_version, opts.cpu_tracker, opts.mem_tracker,
-                 opts.thread_tracker, opts.net_tracker, show_affinity, opts.show_vmem,
-                 opts.show_commit_date, opts.show_commit_author, opts.session_dates_only,
-                 opts.no_colors, opts.custom_color, opts.theme, message, runtime_sec,
-                 opts.show_datetime_line, opts.show_header, opts.show_repo_count, opts.censor_names,
-                 opts.censor_char);
-    }
+static std::string make_tui_frame(const Options& opts, const std::vector<fs::path>& all_repos,
+                                  const std::map<fs::path, RepoInfo>& repo_infos, int interval,
+                                  int sec_left, bool scanning, const std::string& act,
+                                  const std::string& message, int runtime_sec) {
+    if (opts.silent || opts.cli)
+        return {};
+    const bool show_affinity = opts.limits.cpu_core_mask != 0;
+    return render_tui(all_repos, repo_infos, interval, sec_left, scanning, act, opts.show_skipped,
+                      opts.show_notgit, opts.show_version, opts.cpu_tracker, opts.mem_tracker,
+                      opts.thread_tracker, opts.net_tracker, show_affinity, opts.show_vmem,
+                      opts.show_commit_date, opts.show_commit_author, opts.session_dates_only,
+                      opts.no_colors, opts.custom_color, opts.theme, message, runtime_sec,
+                      opts.show_datetime_line, opts.show_header, opts.show_repo_count,
+                      opts.censor_names, opts.censor_char);
 }
+
 int run_event_loop(Options opts) {
     debugMemory = opts.debug_memory;
     dumpState = opts.dump_state;
@@ -615,6 +614,7 @@ int run_event_loop(Options opts) {
 #ifndef _WIN32
         std::string status_msg;
 #endif
+        std::string tui_frame;
         {
             std::lock_guard<std::mutex> lk(mtx);
             int sec_left =
@@ -629,9 +629,12 @@ int run_event_loop(Options opts) {
 #ifndef _WIN32
             status_msg = act + "\n";
 #endif
-            update_ui(opts, all_repos, repo_infos, interval, sec_left, scanning, act,
-                      cli_countdown_ms, user_message, opts.show_runtime ? runtime_sec : -1);
+            tui_frame = make_tui_frame(opts, all_repos, repo_infos, interval, sec_left, scanning,
+                                       act, user_message, opts.show_runtime ? runtime_sec : -1);
         }
+        // A slow terminal must not hold the lock needed by scan workers.
+        if (!tui_frame.empty())
+            std::cout << tui_frame << std::flush;
 #if defined(_WIN32)
         if (opts.enable_hotkeys && !opts.cli && _kbhit()) {
             int ch = _getch();

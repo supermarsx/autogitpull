@@ -313,15 +313,16 @@ std::string render_repo_entry(const fs::path& p, const RepoInfo& ri, bool show_s
     return out.str();
 }
 
-void draw_tui(const std::vector<fs::path>& all_repos,
-              const std::map<fs::path, RepoInfo>& repo_infos, int interval, int seconds_left,
-              bool scanning, const std::string& action, bool show_skipped, bool show_notgit,
-              bool show_version, bool track_cpu, bool track_mem, bool track_threads, bool track_net,
-              bool show_affinity, bool track_vmem, bool show_commit_date, bool show_commit_author,
-              bool session_dates_only, bool no_colors, const std::string& custom_color,
-              const TuiTheme& theme, const std::string& status_msg, int runtime_sec,
-              bool show_datetime_line, bool show_header, bool show_repo_count, bool censor_names,
-              char censor_char) {
+std::string render_tui(const std::vector<fs::path>& all_repos,
+                       const std::map<fs::path, RepoInfo>& repo_infos, int interval,
+                       int seconds_left, bool scanning, const std::string& action,
+                       bool show_skipped, bool show_notgit, bool show_version, bool track_cpu,
+                       bool track_mem, bool track_threads, bool track_net, bool show_affinity,
+                       bool track_vmem, bool show_commit_date, bool show_commit_author,
+                       bool session_dates_only, bool no_colors, const std::string& custom_color,
+                       const TuiTheme& theme, const std::string& status_msg, int runtime_sec,
+                       bool show_datetime_line, bool show_header, bool show_repo_count,
+                       bool censor_names, char censor_char) {
     // Determine which ANSI color codes to use based on options
     TuiColors colors = make_tui_colors(no_colors, custom_color, theme);
     std::ostringstream out;
@@ -358,8 +359,23 @@ void draw_tui(const std::vector<fs::path>& all_repos,
         out << "--------------------------------------------------------------";
         out << "-------------------\n";
     }
-    std::cout << out.str() << std::flush;
-    out.str("");
-    out.clear();
-    std::ostringstream().swap(out);
+    return out.str();
+}
+
+void draw_tui(const std::vector<fs::path>& all_repos,
+              const std::map<fs::path, RepoInfo>& repo_infos, int interval, int seconds_left,
+              bool scanning, const std::string& action, bool show_skipped, bool show_notgit,
+              bool show_version, bool track_cpu, bool track_mem, bool track_threads, bool track_net,
+              bool show_affinity, bool track_vmem, bool show_commit_date, bool show_commit_author,
+              bool session_dates_only, bool no_colors, const std::string& custom_color,
+              const TuiTheme& theme, const std::string& status_msg, int runtime_sec,
+              bool show_datetime_line, bool show_header, bool show_repo_count, bool censor_names,
+              char censor_char) {
+    std::cout << render_tui(all_repos, repo_infos, interval, seconds_left, scanning, action,
+                            show_skipped, show_notgit, show_version, track_cpu, track_mem,
+                            track_threads, track_net, show_affinity, track_vmem, show_commit_date,
+                            show_commit_author, session_dates_only, no_colors, custom_color, theme,
+                            status_msg, runtime_sec, show_datetime_line, show_header,
+                            show_repo_count, censor_names, censor_char)
+              << std::flush;
 }
