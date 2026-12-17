@@ -113,6 +113,7 @@ Options parse_options(int argc, char* argv[]) {
                                       "--ignore-lock",
                                       "--show-runtime",
                                       "--show-repo-count",
+                                      "--tui-page-size",
                                       "--max-runtime",
                                       "--persist",
                                       "--respawn-limit",
@@ -340,6 +341,15 @@ Options parse_options(int argc, char* argv[]) {
         opts.history_file = val;
     }
     opts.enable_hotkeys = parser.has_flag("--enable-hotkeys") || cfg_flag("--enable-hotkeys");
+    if (parser.has_flag("--tui-page-size") || cfg_opts.count("--tui-page-size")) {
+        const auto page_size = parser.has_flag("--tui-page-size")
+                                   ? parser.get_option("--tui-page-size")
+                                   : cfg_opt("--tui-page-size");
+        opts.tui_page_size = static_cast<std::size_t>(parse_int(page_size, 1, 1000, ok));
+        if (!ok)
+            throw std::runtime_error("--tui-page-size must be between 1 and 1000");
+    }
+
     opts.session_dates_only =
         parser.has_flag("--session-dates-only") || cfg_flag("--session-dates-only");
     opts.cli_print_skipped = parser.has_flag("--print-skipped") || cfg_flag("--print-skipped");
@@ -366,6 +376,10 @@ Options parse_options(int argc, char* argv[]) {
         }
     }
     parse_behavior_flags(opts, parser, cfg_flag, cfg_opt, cfg_opts);
+    if (opts.tui_page_size != 0 && (!opts.enable_hotkeys || opts.cli || opts.silent))
+        throw std::runtime_error(
+            "--tui-page-size requires an interactive TUI with --enable-hotkeys");
+
     if (!parser.unknown_flags().empty()) {
         throw std::runtime_error("Unknown option: " + parser.unknown_flags().front());
     }

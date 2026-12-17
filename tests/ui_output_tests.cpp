@@ -62,3 +62,44 @@ TEST_CASE("no color option clears codes") {
     REQUIRE(colors.green.empty());
     REQUIRE(colors.reset.empty());
 }
+
+TEST_CASE("TUI page keys keep stable positions and clamp to a real page") {
+    std::size_t page = 0;
+    REQUIRE_FALSE(tui_page_key('r', page, 6, 4));
+    REQUIRE_FALSE(tui_page_key('q', page, 6, 4));
+    REQUIRE_FALSE(tui_page_key(']', page, 6, 0));
+    REQUIRE(tui_page_key('[', page, 6, 4));
+    REQUIRE(page == 0);
+    REQUIRE(tui_page_key(']', page, 6, 4));
+    const auto last = tui_page_bounds(6, page, 4);
+    REQUIRE(last.begin == 4);
+    REQUIRE(last.end == 6);
+    REQUIRE(last.count == 2);
+    REQUIRE(tui_page_key(']', page, 3, 4));
+    REQUIRE(page == 0);
+    REQUIRE(tui_page_key('[', page, 0, 4));
+    REQUIRE(page == 0);
+}
+
+TEST_CASE("TUI filters do not reorder positions or change full repo count") {
+    const std::vector<fs::path> repos{"/alpha", "/hidden", "/gamma"};
+    std::map<fs::path, RepoInfo> infos;
+    infos[repos[1]].status = RS_SKIPPED;
+    const auto frame = [&](std::size_t page, std::size_t rows) {
+        return render_tui(repos, infos, 10, 5, false, "Idle", false, false, false, false, false,
+                          false, false, false, false, false, false, false, true, "", TuiTheme{},
+                          "", -1, false, false, true, false, '*', page, rows);
+    };
+    const auto first = frame(0, 2);
+    REQUIRE(first.find("Page 1/2") != std::string::npos);
+    REQUIRE(first.find("Repos: 2/3") != std::string::npos);
+    REQUIRE(first.find("alpha") != std::string::npos);
+    REQUIRE(first.find("hidden") == std::string::npos);
+    REQUIRE(first.find("gamma") == std::string::npos);
+    const auto second = frame(1, 2);
+    REQUIRE(second.find("gamma") != std::string::npos);
+    REQUIRE(second.find("Repos: 2/3") != std::string::npos);
+    const auto full = frame(0, 0);
+    REQUIRE(full.find("Page ") == std::string::npos);
+    REQUIRE(full.find("alpha") < full.find("gamma"));
+}

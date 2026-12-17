@@ -1,4 +1,5 @@
 #include "tui.hpp"
+#include <algorithm>
 #include <iostream>
 #include <iomanip>
 #include <sstream>
@@ -313,15 +314,36 @@ std::string render_repo_entry(const fs::path& p, const RepoInfo& ri, bool show_s
     return out.str();
 }
 
-void draw_tui(const std::vector<fs::path>& all_repos,
-              const std::map<fs::path, RepoInfo>& repo_infos, int interval, int seconds_left,
-              bool scanning, const std::string& action, bool show_skipped, bool show_notgit,
-              bool show_version, bool track_cpu, bool track_mem, bool track_threads, bool track_net,
-              bool show_affinity, bool track_vmem, bool show_commit_date, bool show_commit_author,
-              bool session_dates_only, bool no_colors, const std::string& custom_color,
-              const TuiTheme& theme, const std::string& status_msg, int runtime_sec,
-              bool show_datetime_line, bool show_header, bool show_repo_count, bool censor_names,
-              char censor_char) {
+TuiPage tui_page_bounds(std::size_t total, std::size_t request, std::size_t page_size) {
+    if (page_size == 0 || total == 0)
+        return {0, total, 0, total == 0 ? 0u : 1u};
+    const std::size_t count = (total - 1) / page_size + 1;
+    const std::size_t index = std::min(request, count - 1);
+    const std::size_t begin = index * page_size;
+    return {begin, begin + std::min(page_size, total - begin), index, count};
+}
+
+bool tui_page_key(char key, std::size_t& page, std::size_t total, std::size_t page_size) {
+    if (page_size == 0 || (key != '[' && key != ']'))
+        return false;
+    const auto view = tui_page_bounds(total, page, page_size);
+    page = view.index;
+    if (key == '[' && page != 0)
+        --page;
+    if (key == ']' && view.count != 0 && page < view.count - 1)
+        ++page;
+    return true;
+}
+
+std::string
+render_tui(const std::vector<fs::path>& all_repos, const std::map<fs::path, RepoInfo>& repo_infos,
+           int interval, int seconds_left, bool scanning, const std::string& action,
+           bool show_skipped, bool show_notgit, bool show_version, bool track_cpu, bool track_mem,
+           bool track_threads, bool track_net, bool show_affinity, bool track_vmem,
+           bool show_commit_date, bool show_commit_author, bool session_dates_only, bool no_colors,
+           const std::string& custom_color, const TuiTheme& theme, const std::string& status_msg,
+           int runtime_sec, bool show_datetime_line, bool show_header, bool show_repo_count,
+           bool censor_names, char censor_char, std::size_t page, std::size_t page_size) {
     // Determine which ANSI color codes to use based on options
     TuiColors colors = make_tui_colors(no_colors, custom_color, theme);
     std::ostringstream out;
@@ -339,18 +361,18 @@ void draw_tui(const std::vector<fs::path>& all_repos,
         out << "--------------------------------------------------------------";
         out << "-------------------\n"; // Bottom border
     }
-    for (const auto& p : all_repos) {
-        RepoInfo ri;
+    const TuiPage view = tui_page_bounds(all_repos.size(), page, page_size);
+    if (page_size != 0 && view.count != 0) {
+        out << "Page " << view.index + 1 << '/' << view.count << "  (positions " << view.begin + 1
+            << "-" << view.end << " of " << all_repos.size() << "; [ prev, ] next)\n";
+    }
+    RepoInfo pending;
+    pending.message = "Pending...";
+    for (std::size_t index = view.begin; index < view.end; ++index) {
+        const auto& p = all_repos[index];
         auto it = repo_infos.find(p);
-        if (it != repo_infos.end())
-            ri = it->second;
-        else {
-            ri.status = RS_PENDING;
-            ri.message = "Pending...";
-            ri.path = p;
-            ri.auth_failed = false;
-        }
-        out << render_repo_entry(p, ri, show_skipped, show_notgit, show_commit_date,
+        const RepoInfo& row = it == repo_infos.end() ? pending : it->second;
+        out << render_repo_entry(p, row, show_skipped, show_notgit, show_commit_date,
                                  show_commit_author, session_dates_only, censor_names, censor_char,
                                  colors);
     }
@@ -358,8 +380,23 @@ void draw_tui(const std::vector<fs::path>& all_repos,
         out << "--------------------------------------------------------------";
         out << "-------------------\n";
     }
-    std::cout << out.str() << std::flush;
-    out.str("");
-    out.clear();
-    std::ostringstream().swap(out);
+    return out.str();
+}
+
+void draw_tui(const std::vector<fs::path>& all_repos,
+              const std::map<fs::path, RepoInfo>& repo_infos, int interval, int seconds_left,
+              bool scanning, const std::string& action, bool show_skipped, bool show_notgit,
+              bool show_version, bool track_cpu, bool track_mem, bool track_threads, bool track_net,
+              bool show_affinity, bool track_vmem, bool show_commit_date, bool show_commit_author,
+              bool session_dates_only, bool no_colors, const std::string& custom_color,
+              const TuiTheme& theme, const std::string& status_msg, int runtime_sec,
+              bool show_datetime_line, bool show_header, bool show_repo_count, bool censor_names,
+              char censor_char) {
+    std::cout << render_tui(all_repos, repo_infos, interval, seconds_left, scanning, action,
+                            show_skipped, show_notgit, show_version, track_cpu, track_mem,
+                            track_threads, track_net, show_affinity, track_vmem, show_commit_date,
+                            show_commit_author, session_dates_only, no_colors, custom_color, theme,
+                            status_msg, runtime_sec, show_datetime_line, show_header,
+                            show_repo_count, censor_names, censor_char)
+              << std::flush;
 }

@@ -1,6 +1,7 @@
 #ifndef TUI_HPP
 #define TUI_HPP
 
+#include <cstddef>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -107,6 +108,18 @@ std::string render_repo_entry(const std::filesystem::path& p, const RepoInfo& ri
                               bool session_dates_only, bool censor_names, char censor_char,
                               const TuiColors& colors);
 
+struct TuiPage {
+    std::size_t begin;
+    std::size_t end;
+    std::size_t index;
+    std::size_t count;
+};
+
+/// Use stable underlying positions, even when some rows are filtered out.
+TuiPage tui_page_bounds(std::size_t total, std::size_t request, std::size_t page_size);
+/// Page keys navigate only; never change scan state.
+bool tui_page_key(char key, std::size_t& page, std::size_t total, std::size_t page_size);
+
 /**
  * @brief Render the text user interface.
  *
@@ -128,5 +141,18 @@ void draw_tui(const std::vector<std::filesystem::path>& all_repos,
               bool no_colors, const std::string& custom_color, const TuiTheme& theme,
               const std::string& status_msg, int runtime_sec, bool show_datetime_line,
               bool show_header, bool show_repo_count, bool censor_names, char censor_char);
+
+/// Build one frame without writing to the terminal.
+std::string render_tui(const std::vector<std::filesystem::path>& all_repos,
+                       const std::map<std::filesystem::path, RepoInfo>& repo_infos, int interval,
+                       int seconds_left, bool scanning, const std::string& action,
+                       bool show_skipped, bool show_notgit, bool show_version, bool track_cpu,
+                       bool track_mem, bool track_threads, bool track_net, bool show_affinity,
+                       bool track_vmem, bool show_commit_date, bool show_commit_author,
+                       bool session_dates_only, bool no_colors, const std::string& custom_color,
+                       const TuiTheme& theme, const std::string& status_msg, int runtime_sec,
+                       bool show_datetime_line, bool show_header, bool show_repo_count,
+                       bool censor_names, char censor_char, std::size_t page = 0,
+                       std::size_t page_size = 0);
 
 #endif // TUI_HPP
