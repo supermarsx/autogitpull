@@ -5,24 +5,63 @@ on:
   push:
     tags:
       - 'v*'
-      - '*/release'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag name to publish assets to (e.g., v0.1.0)'
+        description: 'Existing version tag to publish (for example v0.1.1); empty builds without publishing'
         required: false
         default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   # Ensure only one release per tag (or input) runs at a time
   group: ${{ github.workflow }}-${{ inputs.release_tag || github.ref_name || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  target:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      ref: ${{ steps.target.outputs.ref }}
+    steps:
+      - name: Validate release target
+        id: target
+        shell: bash
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$GITHUB_REF" == refs/tags/* ]]
+            tag="${GITHUB_REF#refs/tags/}"
+          else
+            tag="$REQUESTED_TAG"
+          fi
+          if [[ -z "$tag" ]]; then
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          ref="refs/tags/$tag"
+          tag_refs="$(git ls-remote --exit-code "$remote" "$ref" "$ref^{}")"
+          direct="$(awk -v ref="$ref" '$2 == ref { print $1 }' <<< "$tag_refs")"
+          peeled="$(awk -v ref="$ref^{}" '$2 == ref { print $1 }' <<< "$tag_refs")"
+          commit="${peeled:-$direct}"
+          main="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          [[ "$direct" =~ ^[0-9a-f]{40}$ && "$commit" =~ ^[0-9a-f]{40}$ && "$commit" == "$main" ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$commit" == "$GITHUB_SHA" || "$direct" == "$GITHUB_SHA" ]]
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ref=$commit" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: target
     name: build (${{ matrix.name }})
     strategy:
       fail-fast: false
@@ -31,31 +70,40 @@ jobs:
           - name: ubuntu-x64
             runner: ubuntu-latest
             shell: bash
-            cmake_arch: x86_64
+            generator: "Unix Makefiles"
+            cmake_args: ""
           - name: ubuntu-arm64
             runner: ubuntu-24.04-arm
             shell: bash
-            cmake_arch: aarch64
+            generator: "Unix Makefiles"
+            cmake_args: ""
           - name: macos-x64
-            runner: macos-13
+            runner: macos-15-intel
             shell: bash
-            cmake_arch: x86_64
+            generator: "Unix Makefiles"
+            cmake_args: "-DCMAKE_OSX_ARCHITECTURES=x86_64"
           - name: macos-arm64
-            runner: macos-14
+            runner: macos-15
             shell: bash
-            cmake_arch: arm64
+            generator: "Unix Makefiles"
+            cmake_args: "-DCMAKE_OSX_ARCHITECTURES=arm64"
           - name: windows-x64
-            runner: windows-latest
+            runner: windows-2022
             shell: powershell
-            cmake_arch: x64
+            generator: "Visual Studio 17 2022"
+            cmake_args: ""
           - name: windows-arm64
             runner: windows-11-arm
             shell: powershell
-            cmake_arch: arm64
+            generator: "Visual Studio 18 2026"
+            cmake_args: "-A ARM64"
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.target.outputs.ref }}
+          persist-credentials: false
       - name: Set up C++ build environment
         uses: aminya/setup-cpp@v1
       - name: Enable ccache
@@ -63,43 +111,25 @@ jobs:
         uses: hendrikmuhs/ccache-action@v1.2.19
         with:
           key: ${{ runner.os }}-release-ccache-${{ github.ref_name }}
-      - name: Cache CMake dependencies
-        uses: actions/cache@v4
-        with:
-          path: build/**/_deps
-          key: ${{ runner.os }}-cmake-${{ hashFiles('CMakeLists.txt', 'cmake/**', '**/CMakeLists.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-cmake-
-      - name: Configure (Linux/macOS)
-        if: runner.os != 'Windows'
-        shell: bash
-        env:
-          CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: |
-          set -euo pipefail
-          if [[ "${RUNNER_OS}" == "Linux" ]]; then
-            export CC=gcc CXX=g++
-          else
-            export CC=clang CXX=clang++
-          fi
-          # Sanitize inherited flags that can break host builds
-          unset CFLAGS CXXFLAGS LDFLAGS
-          cmake --preset release -DCMAKE_EXE_LINKER_FLAGS_RELEASE=-s -DUSE_NTLMCLIENT=OFF
-      - name: Build (Linux/macOS)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: cmake --build --preset release --parallel
       - name: Configure (Windows)
         if: runner.os == 'Windows'
         shell: powershell
-        run: |
-          $arch = '${{ matrix.cmake_arch }}'
-          $generatorArgs = if ($arch -eq 'arm64') { '-A ARM64' } else { '-A x64' }
-          cmake -S . -B build -G "Visual Studio 17 2022" $generatorArgs -DCMAKE_BUILD_TYPE=Release -DUSE_NTLMCLIENT=OFF -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON -DCMAKE_POSITION_INDEPENDENT_CODE=ON
-      - name: Build (Windows)
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: cmake --build build --config Release --parallel
+        run: cmake -S . -B build -G "${{ matrix.generator }}" -DCMAKE_BUILD_TYPE=Release -DUSE_NTLMCLIENT=OFF ${{ matrix.cmake_args }}
+      - name: Configure (*nix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_NTLMCLIENT=OFF ${{ matrix.cmake_args }}
+      - name: Build
+        shell: bash
+        run: cmake --build build --config Release -j
+      - name: Run native tests
+        shell: bash
+        env:
+          CTEST_OUTPUT_ON_FAILURE: "1"
+          CTEST_PARALLEL_LEVEL: "1"
+          GIT_TERMINAL_PROMPT: "0"
+        run: ctest --test-dir build -C Release -R autogitpull_tests --no-tests=error --output-on-failure --timeout 900
+
       - name: Stage artifact (Linux/macOS)
         if: runner.os != 'Windows'
         shell: bash
@@ -114,6 +144,7 @@ jobs:
             find build -maxdepth 4 -type f -printf "  %p\n" || true
             exit 1
           fi
+          "$BIN_FILE" --help >/dev/null
           install -m 755 "${BIN_FILE}" "$DEST/autogitpull-${{ matrix.name }}"
           install -m 644 readme.md "$DEST/README.md"
           install -m 644 license.md "$DEST/LICENSE.md"
@@ -123,6 +154,8 @@ jobs:
         run: |
           $dest = "dist/${{ matrix.name }}"
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          & "build/Release/autogitpull.exe" --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item -Path "build/Release/autogitpull.exe" -Destination (Join-Path $dest 'autogitpull-${{ matrix.name }}.exe') -Force
           Copy-Item -Path readme.md -Destination (Join-Path $dest 'README.md') -Force
           Copy-Item -Path license.md -Destination (Join-Path $dest 'LICENSE.md') -Force
@@ -134,33 +167,51 @@ jobs:
 
   release:
     name: create-release
-    needs: build
+    needs: [target, build]
+    if: needs.target.outputs.tag != ''
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Resolve release tag
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.release_tag }}" ]; then
-            echo "TAG_NAME=${{ inputs.release_tag }}" >> "$GITHUB_ENV"
-          elif [[ "${GITHUB_REF:-${{ github.ref }}}" == refs/tags/* ]]; then
-            ref_tag="${GITHUB_REF#refs/tags/}"
-            # Fallback for older runners
-            if [ -z "$ref_tag" ]; then ref_tag="${{ github.ref_name }}"; fi
-            echo "TAG_NAME=$ref_tag" >> "$GITHUB_ENV"
-          else
-            echo "No tag context and no release_tag input supplied" >&2
-            exit 1
-          fi
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
           path: dist
-      - name: List artifacts
-        run: ls -R dist
-      - name: Publish GitHub Release
+      - name: Verify the exact asset set and create checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          for asset in ubuntu-x64 ubuntu-arm64 macos-x64 macos-arm64 windows-x64.exe windows-arm64.exe; do
+            path="autogitpull-${asset%.exe}/autogitpull-${asset}"
+            test -s "$path"
+            digest="$(sha256sum "$path")"
+            printf '%s  %s\n' "${digest%% *}" "${path##*/}"
+          done > SHA256SUMS.txt
+          test "$(find . -type f -name 'autogitpull-*' | wc -l)" -eq 6
+      - name: Recheck tag binding before publication
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.target.outputs.tag }}
+          TESTED_SHA: ${{ needs.target.outputs.ref }}
+        run: |
+          set -euo pipefail
+          ref="refs/tags/$RELEASE_TAG"
+          tag_refs="$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" "$ref" "$ref^{}")"
+          direct="$(awk -v ref="$ref" '$2 == ref { print $1 }' <<< "$tag_refs")"
+          peeled="$(awk -v ref="$ref^{}" '$2 == ref { print $1 }' <<< "$tag_refs")"
+          [[ "$direct" =~ ^[0-9a-f]{40}$ && "${peeled:-$direct}" == "$TESTED_SHA" ]]
+          if response="$(gh api --silent "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>&1)"; then
+            echo "Release already exists; refusing to replace it" >&2
+            exit 1
+          fi
+          [[ "$response" == *"(HTTP 404)"* ]]
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.TAG_NAME }}
+          tag_name: ${{ needs.target.outputs.tag }}
+          fail_on_unmatched_files: true
           files: |
             dist/**/autogitpull-*
+            dist/SHA256SUMS.txt
