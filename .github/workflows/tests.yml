@@ -38,7 +38,7 @@ jobs:
             generator: "Unix Makefiles"
             cmake_args: "-DCMAKE_OSX_ARCHITECTURES=x86_64"
           - name: macos-arm64
-            runner: macos-14
+            runner: macos-15
             shell: bash
             generator: "Unix Makefiles"
             cmake_args: "-DCMAKE_OSX_ARCHITECTURES=arm64"
