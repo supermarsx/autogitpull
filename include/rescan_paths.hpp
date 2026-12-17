@@ -15,4 +15,4 @@ void append_new_paths(std::vector<std::filesystem::path>& existing, const Range&
             existing.push_back(path);
     }
 }
-}  // namespace agp
+} // namespace agp
