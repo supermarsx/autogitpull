@@ -341,8 +341,10 @@ int run_event_loop(Options opts) {
     }
     prepare_repos(opts, all_repos, repo_infos);
     const auto has_valid_repo = [&] {
-        return std::any_of(all_repos.begin(), all_repos.end(),
-                           [](const fs::path& p) { return fs::is_directory(p) && git::is_git_repo(p); });
+        const auto is_valid = [](const fs::path& p) {
+            return fs::is_directory(p) && git::is_git_repo(p);
+        };
+        return std::any_of(all_repos.begin(), all_repos.end(), is_valid);
     };
     bool valid_repo = has_valid_repo();
     int empty_attempts = 0;
