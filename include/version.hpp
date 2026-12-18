@@ -5,13 +5,10 @@
    Public numeric version macros (safe for .rc files)               */
 #define AUTOGITPULL_VERSION_MAJOR 0
 #define AUTOGITPULL_VERSION_MINOR 1
-#define AUTOGITPULL_VERSION_PATCH 0
+#define AUTOGITPULL_VERSION_PATCH 1
 
-/*
- * Rolling release tag injected by the CI workflow.
- * Example format: "2025.07.31-1".
- */
-#define AUTOGITPULL_VERSION_STR "0.1.0"
+/* Stable CLI and Windows resource version. */
+#define AUTOGITPULL_VERSION_STR "0.1.1"
 #define AUTOGITPULL_VERSION_RC                                                                     \
     AUTOGITPULL_VERSION_MAJOR, AUTOGITPULL_VERSION_MINOR, AUTOGITPULL_VERSION_PATCH, 0
 /* ------------------------------------------------------------------ */

@@ -70,3 +70,5 @@ jobs:
       - name: Build
         shell: bash
         run: cmake --build build --config Release -j
+      - name: Verify native executable version
+        run: ctest --test-dir build -C Release -R "^autogitpull_version$" --no-tests=error --output-on-failure

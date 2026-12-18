@@ -130,6 +130,11 @@ jobs:
           GIT_TERMINAL_PROMPT: "0"
         run: ctest --test-dir build -C Release -R autogitpull_tests --no-tests=error --output-on-failure --timeout 900
 
+      - name: Verify native executable and requested tag versions match
+        env:
+          AUTOGITPULL_EXPECTED_RELEASE_TAG: ${{ needs.target.outputs.tag }}
+        run: ctest --test-dir build -C Release -R "^autogitpull_version$" --no-tests=error --output-on-failure
+
       - name: Stage artifact (Linux/macOS)
         if: runner.os != 'Windows'
         shell: bash

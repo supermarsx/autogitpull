@@ -806,6 +806,10 @@ endif()
 add_executable(autogitpull
     src/autogitpull.cpp
     src/tui.cpp)
+if(WIN32)
+    enable_language(RC)
+    target_sources(autogitpull PRIVATE src/version.rc)
+endif()
 target_link_libraries(autogitpull PRIVATE autogitpull_lib ${LIBGIT2_TARGET})
 set_property(TARGET autogitpull PROPERTY LINK_LIBRARY_DEPENDENCIES ON)
 if(TARGET ZLIB::ZLIB)
@@ -858,6 +862,13 @@ else()
 endif()
 
 enable_testing()
+add_test(
+    NAME autogitpull_version
+    COMMAND ${CMAKE_COMMAND}
+        "-DAGP_BINARY=$<TARGET_FILE:autogitpull>"
+        "-DAGP_VERSION_HEADER=${CMAKE_CURRENT_SOURCE_DIR}/include/version.hpp"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check-release-version.cmake"
+)
 find_package(Catch2 3 QUIET)
 if(NOT Catch2_FOUND)
     message(STATUS "Catch2 not found, fetching via FetchContent...")
