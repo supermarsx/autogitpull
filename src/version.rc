@@ -19,13 +19,13 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName",      "supermarsx\\0"
-            VALUE "FileDescription",  "AutoGitPull\\0"
-            VALUE "FileVersion",      AUTOGITPULL_VERSION_STR "\\0"
-            VALUE "InternalName",     "autogitpull.exe\\0"
-            VALUE "OriginalFilename", "autogitpull.exe\\0"
-            VALUE "ProductName",      "autogitpull\\0"
-            VALUE "ProductVersion",   AUTOGITPULL_VERSION_STR "\\0"
+            VALUE "CompanyName",      "supermarsx\0"
+            VALUE "FileDescription",  "AutoGitPull\0"
+            VALUE "FileVersion",      AUTOGITPULL_VERSION_STR "\0"
+            VALUE "InternalName",     "autogitpull.exe\0"
+            VALUE "OriginalFilename", "autogitpull.exe\0"
+            VALUE "ProductName",      "autogitpull\0"
+            VALUE "ProductVersion",   AUTOGITPULL_VERSION_STR "\0"
         END
     END
     BLOCK "VarFileInfo"
